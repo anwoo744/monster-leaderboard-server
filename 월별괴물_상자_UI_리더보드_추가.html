@@ -1,0 +1,3081 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>월별 괴물 장애물 피하기</title>
+
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+ margin:0;width:100%;height:100%;overflow:hidden;
+ background:#101522;color:#f5f7ff;
+ font-family:system-ui,-apple-system,sans-serif;touch-action:none
+}
+#wrap{
+ height:100%;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;padding:10px;gap:8px
+}
+#top{
+ width:min(94vw,520px);display:flex;
+ justify-content:space-between;align-items:center;
+ font-weight:800;font-size:14px
+}
+#topLeft{display:flex;align-items:center;gap:6px}
+#soundBtn{
+ background:#26334e;color:#f5f7ff;border:1px solid #637395;
+ border-radius:8px;padding:4px 9px;font-size:12px;font-weight:700;
+ cursor:pointer
+}
+#gameBox{
+ position:relative;width:min(94vw,520px);touch-action:none;overscroll-behavior:none;
+ height:min(72vh,720px);min-height:360px;
+ border:2px solid #56617a;border-radius:16px;
+ overflow:hidden;background:#182238;
+ box-shadow:0 12px 40px #0008;
+ transition:border-color 0.5s, box-shadow 0.5s
+}
+@keyframes impactJolt{0%,100%{transform:translate3d(0,0,0)}20%{transform:translate3d(-5px,2px,0)}40%{transform:translate3d(5px,-2px,0)}60%{transform:translate3d(-3px,1px,0)}80%{transform:translate3d(3px,-1px,0)}}
+#gameBox.impact-hit{animation:impactJolt .32s ease-out}
+canvas{display:block;width:100%;height:100%;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#overlay{
+ position:absolute;inset:0;display:flex;
+ flex-direction:column;justify-content:flex-start;
+ align-items:center;text-align:center;
+ padding:14px 12px 20px;
+ background:#0b1020ee;z-index:10;
+ overflow-y:auto;overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;touch-action:pan-y
+}
+#overlay h1{font-size:clamp(24px,6.5vw,38px);margin:0 0 6px}
+#overlay p{line-height:1.5;color:#d5dcf2;max-width:360px;font-size:13px;margin:6px 0}
+.rankBox{
+ width:min(94%,380px);background:#162038;border:1px solid #485678;
+ border-radius:12px;padding:10px 14px;margin:8px 0 12px;text-align:left;
+ flex:0 0 auto
+}
+#startRank{
+ width:min(94%,380px);max-height:min(27vh,190px);
+ min-height:72px;overflow-y:auto;overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;scrollbar-width:thin
+}
+#overlay .menuActions{flex:0 0 auto}
+#onlineStatus{flex:0 0 auto;width:min(94%,380px)}
+#nickname{width:min(88%,310px);padding:11px 12px;border:2px solid #637395;border-radius:10px;background:#162038;color:#fff;font-size:16px;text-align:center;outline:none;margin:6px 0 2px;touch-action:manipulation}
+#nickname:focus{border-color:#ffd34d}
+.rankTitle{
+ font-size:12px;font-weight:900;color:#ffcf4a;
+ letter-spacing:0.5px;margin-bottom:6px;text-align:center
+}
+.rankRow{
+ display:flex;justify-content:space-between;align-items:center;
+ font-size:13px;padding:3px 0;border-bottom:1px solid #ffffff12
+}
+.rankRow:last-child{border-bottom:0}
+.rankRow.highlight{color:#ffd34d;font-weight:900}
+.rankDate{font-size:11px;color:#8e9ec2}
+#menuSubtitle{font-size:12px;color:#9eb2d8;letter-spacing:.3px;margin:0 0 8px}
+#onlineStatus{font-size:11px;color:#a9c4e8;text-align:center;max-width:310px;margin:6px 0 8px}
+#monsterToast{position:absolute;z-index:8;top:12px;left:50%;transform:translate(-50%,-18px);opacity:0;pointer-events:none;background:linear-gradient(135deg,#243b61,#17243d);border:1px solid #72e8ff;color:#eaffff;padding:8px 13px;border-radius:20px;font-size:12px;font-weight:900;box-shadow:0 6px 24px #0008;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+#monsterToast.show{animation:toastInOut 3.1s ease both}
+#monsterToast.bounty-alert{background:linear-gradient(135deg,#6b4a12,#2b1d10);border:2px solid #ffd34d;color:#fff4c2;box-shadow:0 0 22px #ffb52eaa;font-size:13px}
+#monsterToast.bounty-elite{background:linear-gradient(135deg,#8e101b,#310911);border:2px solid #ff4658;color:#fff;box-shadow:0 0 28px #ff1d3daa;font-size:14px;animation:bountyPulse .42s ease-in-out infinite alternate}
+@keyframes bountyPulse{from{filter:brightness(.88);transform:translate(-50%,0) scale(1)}to{filter:brightness(1.35);transform:translate(-50%,0) scale(1.035)}}
+.wanted-section{width:min(94%,410px);max-height:62vh;overflow:auto;background:#111b30;border:1px solid #596b91;border-radius:12px;padding:11px;margin:8px 0;text-align:left}
+.wanted-title{text-align:center;color:#ffcf4a;font-weight:1000;font-size:16px;letter-spacing:.5px}
+.wanted-subtitle{text-align:center;color:#b9c9e8;font-size:11px;margin:4px 0 10px}
+.wanted-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wanted-card{position:relative;min-height:116px;padding:9px 7px;border:2px dashed #bd9d59;border-radius:7px;background:linear-gradient(145deg,#f4e8c8,#d8c59a);color:#302516;text-align:center;box-shadow:inset 0 0 0 3px #4b351a22}
+.wanted-card:before{content:'WANTED';display:block;color:#9e2424;font-size:12px;font-weight:1000;letter-spacing:2px;border-bottom:1px solid #9e242455;padding-bottom:3px;margin-bottom:5px}
+.wanted-card .wanted-face{font-size:27px;font-weight:1000;line-height:1.15}
+.wanted-card .wanted-name{font-size:12px;font-weight:1000;margin-top:3px}
+.wanted-card .wanted-meta{font-size:10px;margin-top:3px;color:#5a452b}
+.wanted-card.missing .wanted-face{font-size:30px;color:#6b5c46}
+.wanted-card.found{border-style:solid;border-color:#e5bd51;background:linear-gradient(145deg,#fff1bd,#dfc17b)}
+.wanted-card.elite{border-color:#bd3b46}
+.wanted-craft{display:block;width:100%;margin-top:9px}
+.captain-celebration{width:min(92%,380px);padding:20px 14px;border:2px solid #ffcf4a;border-radius:16px;background:radial-gradient(circle at 50% 0,#344b70,#111b30 68%);box-shadow:0 0 35px #ffd34d55;text-align:center}
+.captain-siren{font-size:42px;animation:sirenFlash .45s ease-in-out infinite alternate}
+@keyframes sirenFlash{from{filter:drop-shadow(0 0 3px #ff3448);transform:rotate(-7deg)}to{filter:drop-shadow(0 0 16px #4da5ff);transform:rotate(7deg)}}
+#glitchOverlay{display:none;position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none;border:2px solid #35ff70;box-shadow:inset 0 0 34px #00ff4a55,0 0 22px #00ff4a66;background:linear-gradient(90deg,#00ff4a12,transparent 18%,transparent 82%,#00ff4a12),repeating-linear-gradient(0deg,#00ff4a0b 0 2px,transparent 2px 6px)}
+#glitchOverlay:before{content:'010101 001101 110010 010101 101001 001011 010110 110010 001101 101010';position:absolute;left:5px;right:5px;top:8px;color:#50ff83;font:900 11px/22px monospace;letter-spacing:3px;word-break:break-all;text-shadow:0 0 8px #00ff4a;opacity:.8;animation:glitchCode 1.8s linear infinite}
+#glitchOverlay:after{content:'SYSTEM ERROR  //  01001010  //  DATA CORRUPTED  //  10100101';position:absolute;left:0;right:0;bottom:12px;padding:6px 3px;color:#aaffbf;background:#003b16aa;border-top:1px solid #35ff70;border-bottom:1px solid #35ff70;text-align:center;font:900 10px monospace;letter-spacing:1px;text-shadow:0 0 8px #00ff4a;animation:glitchFlicker .22s steps(2,end) infinite}
+#gameBox.glitch-active{border-color:#35ff70!important;box-shadow:0 0 12px #00ff4a99,0 0 38px #00ff4a66,inset 0 0 18px #00ff4a33!important}
+#gameBox.glitch-active #glitchOverlay{display:block}
+@keyframes glitchCode{0%{transform:translateY(-10%);opacity:.45}50%{opacity:.9}100%{transform:translateY(12%);opacity:.55}}
+@keyframes glitchFlicker{0%,100%{opacity:.95;transform:translateX(0)}25%{opacity:.55;transform:translateX(2px)}50%{opacity:1;transform:translateX(-2px)}75%{opacity:.7;transform:translateX(1px)}}
+#developerEventBanner{position:absolute;z-index:7;top:54px;left:50%;transform:translateX(-50%);display:none;width:max-content;max-width:92%;padding:7px 12px;border:1px solid #ffcf4a;border-radius:18px;background:linear-gradient(135deg,#673b16ee,#38204eee);color:#fff1bf;font-size:12px;font-weight:900;text-align:center;box-shadow:0 5px 18px #0008;pointer-events:none}
+#developerEventCountdown{color:#9deeff;font-weight:900;font-size:13px;text-align:center;margin:2px 0 7px;text-shadow:0 1px 8px #0008}
+@keyframes toastInOut{0%{opacity:0;transform:translate(-50%,-18px)}12%,78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-10px)}}
+#overlay .menuActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;width:min(94%,380px);gap:7px;margin-top:8px}
+#overlay .menuActions #start{grid-column:1/-1;justify-self:center;width:100%;min-height:72px;margin:8px auto 10px;order:0}
+#overlay>#start{display:block;width:min(88%,340px);min-height:76px;margin:12px auto 14px;font-size:23px;font-weight:1000;letter-spacing:.4px;background:linear-gradient(135deg,#ffe978,#ffb51f);color:#171717;border:2px solid #fff0a3;border-radius:15px;box-shadow:0 0 26px #ffd34d99;transform:scale(1.02)}
+.fusion-ready-badge{display:inline-block;margin-left:8px;padding:3px 7px;border-radius:8px;background:#ffdf57;color:#382600;font-size:10px;font-weight:1000;vertical-align:middle;box-shadow:0 0 12px #ffd34d99;animation:fusionBadgePulse 1s ease-in-out infinite alternate}
+@keyframes fusionBadgePulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+#closeFusionX{position:sticky;top:0;float:right;z-index:5;width:34px;height:34px;border:1px solid #7184a9;border-radius:50%;background:#273653;color:#fff;font-size:21px;font-weight:900;cursor:pointer}
+#overlay .menuActions #openBestiary,#overlay .menuActions #openFusion,#overlay .menuActions #openRewards,#overlay .menuActions #openHowTo,#overlay .menuActions #openNews,#overlay .menuActions #openEvents,
+#overlay .menuActions #openChest{width:100%;min-height:44px;margin:0;font-size:13px;padding:9px 6px}
+#overlay .menuActions #openBestiary{margin-top:2px}
+#dataInfoText{display:block;margin-top:4px}
+#dataInfoText[hidden]{display:none!important}
+#nickname[hidden]{display:none!important}
+#controls{display:none!important}
+body.playing #controls{display:flex!important}
+#scoreStatus{display:none!important}
+body.playing #scoreStatus{display:inline!important}
+#dataInfoBtn{cursor:pointer;touch-action:manipulation}
+body.playing #hint{display:none}
+#controls .move{touch-action:manipulation}
+body.playing{overscroll-behavior:none}
+#overlay .menuActions button{width:100%;margin:0}
+#howtoPanel{width:min(94%,410px);max-height:58vh;overflow:auto;background:#111b30;border:1px solid #596b91;border-radius:12px;padding:12px;margin:8px 0;text-align:left;font-size:12px;line-height:1.55}
+#howtoPanel h3{color:#ffd34d;font-size:14px;margin:10px 0 4px}
+#howtoPanel ul{padding-left:18px;margin:4px 0}
+#howtoPanel li{margin:3px 0}
+.bestiaryTag{display:inline-block;margin-left:4px;padding:2px 5px;border-radius:5px;background:#6a4c1c;color:#ffe29a;font-size:10px}
+.rewardPanel{width:min(94%,390px);max-height:48vh;overflow:auto;background:#111b30;border:1px solid #596b91;border-radius:12px;padding:12px;margin:8px 0;text-align:left}
+.rewardBtn{border:1px solid #7182a8;border-radius:9px;padding:10px 12px;background:#26334e;color:#fff;font-size:13px;font-weight:800;margin:4px;cursor:pointer;touch-action:manipulation;position:relative;z-index:21;min-height:42px}
+.missionBtn{display:block;width:100%;text-align:left;border:1px solid #536484;border-radius:10px;background:#1c2942;color:#f5f7ff;padding:10px 11px;margin:6px 0;font:inherit;font-size:12px;line-height:1.45;cursor:pointer;touch-action:manipulation;position:relative;z-index:21}
+.missionBtn:active,.rewardBtn:active{filter:brightness(1.25);transform:scale(.99)}
+#overlay button{pointer-events:auto;touch-action:manipulation}
+#rewardPanel{flex:0 1 auto;overscroll-behavior:contain}
+#closeRewards,#closeBestiary,#closeHowTo{flex:0 0 auto;min-width:170px;margin:6px 0 12px}
+.skinPreview{display:flex;align-items:center;gap:8px;justify-content:center;background:#1c2942;border:1px solid #536484;border-radius:10px;padding:8px;margin:8px 0;color:#fff;font-size:12px}
+.ticketBadge{color:#ffd34d;font-weight:900}
+@media(max-height:720px){
+ #overlay{padding:8px 10px 14px;justify-content:flex-start}
+ #startRank{max-height:22vh;min-height:58px;margin:4px 0 6px}
+ #overlay h1{font-size:clamp(21px,5.8vw,30px);margin-bottom:3px}
+ #overlay p{margin:4px 0;font-size:12px}
+ #nickname{padding:9px 10px;margin:4px 0 2px}
+ #overlay .menuActions{margin-top:4px;gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #overlay .menuActions button{padding:9px}
+}
+button.subBtn{border:1px solid #7182a8;border-radius:10px;padding:10px 16px;background:#26334e;color:#fff;font-size:14px;font-weight:800;cursor:pointer;touch-action:manipulation;margin:5px;position:relative;z-index:20}
+#bestiaryPanel{width:min(94%,390px);max-height:48vh;overflow-y:auto;background:#111b30;border:1px solid #596b91;border-radius:12px;padding:10px;margin:8px 0;text-align:left}
+.bestiaryGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.monsterCard{background:#1c2942;border:1px solid #536484;border-radius:9px;padding:8px;font-size:12px;min-height:76px}
+.monsterCard.locked{opacity:.55;filter:grayscale(1)}
+.monsterCard b{display:block;font-size:13px;margin-bottom:3px}
+button.mainBtn{
+ border:0;border-radius:12px;padding:14px 28px;
+ background:#ffd34d;color:#171717;
+ font-size:17px;font-weight:900;cursor:pointer;
+ touch-action:manipulation;margin-top:4px;
+ position:relative;z-index:20
+}
+#controls{
+ width:min(94vw,520px);display:flex;touch-action:none;overscroll-behavior:none;
+ justify-content:space-between;gap:14px
+}
+.move{
+ flex:1;min-height:58px;position:relative;z-index:20;pointer-events:auto;cursor:pointer;background:#26334e;
+ color:white;border:2px solid #637395;
+ font-size:25px;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+ border-radius:12px;font-weight:900
+}
+.move:active{background:#344568}
+#hint{font-size:12px;color:#aeb9d2;text-align:center}
+#overlay>h1{margin:4px 0 8px}
+#overlay>#menuSubtitle{font-size:11px;color:#9fb4d8;margin:3px 0 7px}
+#overlay>#developerEventStatus,#overlay>#developerEventCountdown{font-size:10px!important;margin:3px 0}
+#overlay>#ticketCount{display:inline-block;background:#27324b;border:1px solid #665b38;border-radius:20px;padding:5px 12px;margin:5px auto 8px}
+#overlay>#start{margin:12px auto 9px;min-height:54px;font-size:19px;box-shadow:0 0 18px #ffd34d55}
+ 
+.lobbyTicker{width:min(90%,340px);padding:7px 10px;border-radius:9px;background:#182b45;border:1px solid #385273;color:#bdeaff!important;font-weight:800}
+#nicknameRow{display:flex;align-items:center;justify-content:center;gap:8px;margin:5px 0 2px;padding:7px 12px;border-radius:10px;background:#162038;border:1px solid #485678;font-weight:900}
+#nicknameDisplay{color:#fff}
+#editNickname{border:0;border-radius:7px;padding:5px 8px;background:#344568;color:#fff;font-size:14px}
+#overlay #start{display:block;width:min(88%,320px);min-height:66px;margin:14px auto 12px;background:linear-gradient(135deg,#ffe36a,#ffb928);color:#171717;font-size:22px;box-shadow:0 0 24px #ffd34d88;border:2px solid #fff1a8;transform:scale(1.03)}
+#overlay .menuActions{margin-top:6px}
+#developerEventStatus,#developerEventCountdown,#blackMarketCountdown,#seasonIntro{display:none!important}
+
+/* 로비 UI 정리: 시작 버튼은 독립된 첫 줄, 나머지 메뉴는 2열 그리드 */
+#overlay .menuActions{
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;
+  width:min(94%,380px);
+}
+#overlay .menuActions #start{
+  grid-column:1 / -1;
+  grid-row:1;
+  width:100%;
+  min-height:72px;
+  margin:8px 0 10px;
+  justify-self:stretch;
+  transform:scale(1.02);
+  box-shadow:0 0 24px #ffd34d88;
+}
+#overlay .menuActions #openBestiary,
+#overlay .menuActions #openFusion,
+#overlay .menuActions #openRewards,
+#overlay .menuActions #openHowTo,
+#overlay .menuActions #openNews,
+#overlay .menuActions #openEvents{
+  min-height:44px;
+  width:100%;
+  margin:0;
+}
+/* 상세 안내와 닉네임 편집 입력칸은 기본적으로 감춤 */
+#dataInfoText[hidden],
+#nickname[hidden]{display:none !important;}
+/* 플레이 중에만 점수와 이동 버튼 표시 */
+#scoreStatus{display:none !important;}
+body.playing #scoreStatus{display:inline !important;}
+#controls{display:none !important;}
+body.playing #controls{display:flex !important;}
+
+
+/* 로비 초기 상태 보장: 안내·닉네임 입력·게임 HUD는 필요한 순간에만 표시 */
+#dataInfoText[hidden], #nickname[hidden] { display:none !important; }
+#controls { display:none !important; }
+#scoreStatus { display:none !important; }
+body.playing #controls { display:flex !important; }
+body.playing #scoreStatus { display:inline !important; }
+
+/* 상자 보관실과 스와이프 리더보드 */
+#startRank{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;position:relative}
+#startRank:after{content:'좌우로 밀어 기록 전환';display:block;text-align:center;font-size:9px;color:#8196bd;margin-top:5px}
+.chest-modal{position:fixed;inset:0;z-index:100000;background:rgba(4,8,18,.94);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box}
+.chest-room{width:min(94vw,430px);max-height:88vh;overflow:auto;background:linear-gradient(160deg,#1b2b49,#10182b);border:2px solid #d6a94d;border-radius:18px;padding:16px;box-shadow:0 0 35px #d6a94d44;text-align:center;color:#f4f7ff}
+.chest-art{font-size:76px;line-height:1.3;margin:12px auto;text-shadow:0 8px 20px #0008}
+.chest-action{width:100%;padding:12px;margin:5px 0;border-radius:11px;border:2px solid #d6a94d;background:#f5c95b;color:#241a08;font-weight:900;font-size:15px}
+.chest-action:disabled{opacity:.42}
+.chest-result{margin:10px 0;padding:12px;border-radius:12px;background:#111d33;border:1px solid #60749a;min-height:24px;font-weight:900}
+.chest-badge{color:#ffdf75;font-weight:1000}
+.global-rank-row{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;margin:4px 0;border-radius:8px;background:#1b2942;font-size:11px}
+.global-rank-row span:last-child{color:#a9bad9}
+</style>
+</head>
+<body>
+
+<div id="wrap">
+ <div id="top">
+  <div id="topLeft">
+   <span>⚡ <span id="stageBadge" style="color:#ffcf4a">LV.1</span></span>
+   <button id="soundBtn" type="button">🔊 효과음 ON</button>
+  </div>
+  <span id="scoreStatus">점수 <b id="score">0</b>　</span><span>최고 <b id="best">0</b></span>
+ </div>
+
+ <div id="gameBox">
+  <canvas id="game"></canvas>
+  <div id="glitchOverlay" aria-hidden="true"></div>
+  <div id="monsterToast" aria-live="polite"></div>
+  <div id="developerEventBanner">🎉 개발자 이벤트 진행 중 · 아이템·코인 대량 출현!</div>
+  <div id="overlay">
+   <h1>월별 괴물 장애물 피하기</h1>
+   <p id="menuSubtitle">MONTHLY MONSTER RUN · 매달 바뀌는 괴물을 피해 최고 기록에 도전!</p>
+   <p id="lobbyTicker" class="lobbyTicker">📢 패치 내역과 이달의 괴물은 소식에서, 한정판 시간은 새로운 이벤트에서 확인하세요!</p>
+   <p id="ticketCount" class="ticketBadge">🎟️ 티켓 0개</p>
+   <div id="nicknameRow"><span id="nicknameDisplay">플레이어</span><button id="editNickname" type="button" aria-label="닉네임 수정">✏️</button></div>
+   <input id="nickname" type="text" maxlength="12" autocomplete="nickname" value="플레이어" placeholder="닉네임 입력" hidden>
+   <div id="onlineStatus">💾 최고 기록은 이 기기에 저장됩니다 <button id="dataInfoBtn" type="button" aria-expanded="false" aria-controls="dataInfoText" style="border:0;background:none;color:#a9c4e8;text-decoration:underline;font-size:10px">데이터 안내 ▾</button><small id="dataInfoText" hidden style="display:none;color:#8292b5">브라우저 데이터·캐시를 삭제하면 기록과 보유 아이템이 사라질 수 있습니다.</small></div>
+   <div id="startRank" class="rankBox"><div class="rankTitle">🏆 내 최고 기록</div><div style="font-size:12px;color:#8e9ec2;text-align:center">---점</div></div>
+   <button id="start" class="mainBtn" type="button">게임 시작</button>
+   <div class="menuActions">
+    <button id="openBestiary" class="subBtn" type="button">📖 괴물 도감</button><button id="openFusion" class="subBtn" type="button">🧬 몬스터 합성</button><button id="openRewards" class="subBtn" type="button">🎟️ 티켓·미션·스킨 룰렛</button>
+    <button id="openHowTo" class="subBtn" type="button">❔ 게임 방법</button>
+    <button id="openNews" class="subBtn" type="button">📢 소식</button>
+    <button id="openChest" class="subBtn" type="button">📦 상자</button>
+    <button id="openEvents" class="subBtn" type="button">🎉 새로운 이벤트</button>
+   </div>
+  </div>
+ </div>
+
+ <div id="controls" style="display:none">
+  <button class="move" id="left" type="button">◀</button>
+  <button class="move" id="right" type="button">▶</button>
+ </div>
+
+ <div id="hint">PC: ← → / A D　|　 모바일: 좌우 버튼 또는 화면 스와이프</div>
+</div>
+
+<script>
+(function(){
+// 일부 Android file:// 브라우저에서는 localStorage 접근 자체가 예외를 일으킵니다.
+// 이 대체 저장소는 어떤 게임 데이터보다 먼저 초기화되어야 합니다.
+var memoryStorage=Object.create(null);
+var canvas=document.getElementById('game');
+var ctx=canvas.getContext('2d');
+
+var scoreEl=document.getElementById('score');
+var bestEl=document.getElementById('best');
+var stageBadge=document.getElementById('stageBadge');
+var gameBox=document.getElementById('gameBox');
+var overlay=document.getElementById('overlay');
+var soundBtn=document.getElementById('soundBtn');
+var startRankEl=document.getElementById('startRank');
+var nicknameEl=document.getElementById('nickname');
+var seasonIntroEl=document.getElementById('seasonIntro');
+var currentNickname='플레이어';
+// 기기 현지 달력 기준으로 월별 특별 괴물을 자동 선택합니다.
+var MONTH_MONSTERS=[
+ {name:'눈사람 괴물',emoji:'☃️',warning:'눈사람 괴물 출현!',color:'#9deaff'},
+ {name:'발렌타인 초콜릿 괴물',emoji:'🍫👹',warning:'초콜릿 괴물 출현!',color:'#b87955'},
+ {name:'학교 괴물',emoji:'🏫👻',warning:'학교 괴물 출현!',color:'#b8a1ff'},
+ {name:'벚꽃 괴물',emoji:'🌸',warning:'벚꽃 괴물 출현!',color:'#ff9fc8'},
+ {name:'장난감 로봇 괴물',emoji:'🤖',warning:'로봇 괴물 출현!',color:'#77e6e0'},
+ {name:'장마 괴물',emoji:'🌧️',warning:'장마 괴물 출현!',color:'#83baff'},
+ {name:'바다 괴물',emoji:'🦑',warning:'바다 괴물 출현!',color:'#5ce4d0'},
+ {name:'폭염 괴물',emoji:'🌞',warning:'폭염 괴물 출현!',color:'#ffb45c'},
+ {name:'허수아비 괴물',emoji:'🌾',warning:'허수아비 괴물 출현!',color:'#d6b36a'},
+ {name:'호박 괴물',emoji:'🎃',warning:'호박 괴물 출현!',color:'#ff9b43'},
+ {name:'칠면조',emoji:'🦃',warning:'칠면조 출현!',color:'#ffb45c'},
+ {name:'산타 괴물',emoji:'🎅',warning:'산타 괴물 출현!',color:'#ff6b75'}
+];
+var today=new Date();
+// 계절 구분: 12·1·2월 겨울, 3·4·5월 봄, 6·7·8월 여름, 9·10·11월 가을
+var currentSeason=(function(m){return (m===12||m<=2)?'winter':(m<=5?'spring':(m<=8?'summer':'autumn'));})(today.getMonth()+1);
+var SEASON_PICKUPS={
+ winter:{emoji:'❄️',name:'눈송이',color:'#b9edff'},
+ spring:{emoji:'🌸',name:'벚꽃',color:'#ff9fc8'},
+ summer:{emoji:'💧',name:'빗방울',color:'#66cfff'},
+ autumn:{emoji:'🌰',name:'도토리',color:'#c58a4b'}
+};
+var currentSeasonPickup=SEASON_PICKUPS[currentSeason];
+var KOREAN_HOLIDAY_DATES={1900:[1,31,9,8],1901:[2,19,9,27],1902:[2,8,9,16],1903:[1,29,10,5],1904:[2,16,9,24],1905:[2,4,9,13],1906:[1,25,10,2],1907:[2,13,9,22],1908:[2,2,9,10],1909:[1,22,9,28],1910:[2,10,9,18],1911:[1,30,10,6],1912:[2,18,9,25],1913:[2,6,9,15],1914:[1,26,10,4],1915:[2,14,9,23],1916:[2,4,9,12],1917:[1,23,9,30],1918:[2,11,9,19],1919:[2,1,10,8],1920:[2,20,9,26],1921:[2,8,9,16],1922:[1,28,10,5],1923:[2,16,9,25],1924:[2,5,9,13],1925:[1,24,10,2],1926:[2,13,9,21],1927:[2,2,9,10],1928:[1,23,9,28],1929:[2,10,9,17],1930:[1,30,10,6],1931:[2,17,9,26],1932:[2,6,9,15],1933:[1,26,10,4],1934:[2,14,9,23],1935:[2,4,9,12],1936:[1,24,9,30],1937:[2,11,9,19],1938:[1,31,10,8],1939:[2,19,9,27],1940:[2,8,9,16],1941:[1,27,10,5],1942:[2,15,9,25],1943:[2,5,9,14],1944:[1,26,10,1],1945:[2,13,9,20],1946:[2,2,9,10],1947:[1,22,9,29],1948:[2,10,9,17],1949:[1,29,10,6],1950:[2,17,9,26],1951:[2,6,9,15],1952:[1,27,10,3],1953:[2,14,9,22],1954:[2,4,9,11],1955:[1,24,9,30],1956:[2,12,9,19],1957:[1,31,9,8],1958:[2,19,9,27],1959:[2,8,9,17],1960:[1,28,10,5],1961:[2,15,9,24],1962:[2,5,9,13],1963:[1,25,10,2],1964:[2,13,9,20],1965:[2,2,9,10],1966:[1,22,9,29],1967:[2,9,9,18],1968:[1,30,10,6],1969:[2,17,9,26],1970:[2,6,9,15],1971:[1,27,10,3],1972:[2,15,9,22],1973:[2,3,9,11],1974:[1,23,9,30],1975:[2,11,9,20],1976:[1,31,9,8],1977:[2,18,9,27],1978:[2,7,9,17],1979:[1,28,10,5],1980:[2,16,9,23],1981:[2,5,9,12],1982:[1,25,10,1],1983:[2,13,9,21],1984:[2,2,9,10],1985:[2,20,9,29],1986:[2,9,9,18],1987:[1,29,10,7],1988:[2,18,9,25],1989:[2,6,9,14],1990:[1,27,10,3],1991:[2,15,9,22],1992:[2,4,9,11],1993:[1,23,9,30],1994:[2,10,9,20],1995:[1,31,9,9],1996:[2,19,9,27],1997:[2,8,9,16],1998:[1,28,10,5],1999:[2,16,9,24],2000:[2,5,9,12],2001:[1,24,10,1],2002:[2,12,9,21],2003:[2,1,9,11],2004:[1,22,9,28],2005:[2,9,9,18],2006:[1,29,10,6],2007:[2,18,9,25],2008:[2,7,9,14],2009:[1,26,10,3],2010:[2,14,9,22],2011:[2,3,9,12],2012:[1,23,9,30],2013:[2,10,9,19],2014:[1,31,9,8],2015:[2,19,9,27],2016:[2,8,9,15],2017:[1,28,10,4],2018:[2,16,9,24],2019:[2,5,9,13],2020:[1,25,10,1],2021:[2,12,9,21],2022:[2,1,9,10],2023:[1,22,9,29],2024:[2,10,9,17],2025:[1,29,10,6],2026:[2,17,9,25],2027:[2,7,9,15],2028:[1,27,10,3],2029:[2,13,9,22],2030:[2,3,9,12],2031:[1,23,10,1],2032:[2,11,9,19],2033:[1,31,9,8],2034:[2,19,9,27],2035:[2,8,9,16],2036:[1,28,10,4],2037:[2,15,9,24],2038:[2,4,9,13],2039:[1,24,10,2],2040:[2,12,9,21],2041:[2,1,9,10],2042:[1,22,9,28],2043:[2,10,9,17],2044:[1,30,10,5],2045:[2,17,9,25],2046:[2,6,9,15],2047:[1,26,10,4],2048:[2,14,9,22],2049:[2,2,9,11],2050:[1,23,9,30]};
+function koreanHolidayForDate(date){
+ var row=KOREAN_HOLIDAY_DATES[date.getFullYear()];
+ if(row){
+  if(date.getMonth()+1===row[0]&&date.getDate()===row[1])return '설날';
+  if(date.getMonth()+1===row[2]&&date.getDate()===row[3])return '추석';
+  return null;
+ }
+ // 2051년 이후는 브라우저의 음력(중국력) 달력 변환을 이용해 날짜 제한을 없앱니다.
+ // 한국 음력과 대부분 같은 날짜를 사용하며, 브라우저가 해당 달력을 지원하지 않으면 보스는 출현하지 않습니다.
+ try{
+  var parts=new Intl.DateTimeFormat('en-u-ca-chinese',{month:'numeric',day:'numeric'}).formatToParts(date);
+  var monthPart=parts.find(function(p){return p.type==='month';});
+  var dayPart=parts.find(function(p){return p.type==='day';});
+  var lunarMonth=monthPart?parseInt(monthPart.value,10):NaN;
+  var lunarDay=dayPart?parseInt(dayPart.value,10):NaN;
+  if(lunarMonth===1&&lunarDay===1)return '설날';
+  if(lunarMonth===8&&lunarDay===15)return '추석';
+ }catch(e){}
+ return null;
+}
+var holidayName=koreanHolidayForDate(today);
+var SEOL_BOSS={name:'설날 토끼 보스',emoji:'🐰👑',warning:'설날 한정 토끼 보스 출현!',color:'#ffd45c',limited:true};
+var CHUSEOK_BOSS={name:'추석 토끼 보스',emoji:'🐰👑',warning:'추석 한정 토끼 보스 출현!',color:'#ff9fc8',limited:true};
+var holidayBoss=holidayName==='설날'?SEOL_BOSS:(holidayName==='추석'?CHUSEOK_BOSS:null);
+var isBirthdayMonsterDay=(today.getMonth()===9 && today.getDate()===16);
+// 이터널샤크는 매년 모든 플레이어에게 동일하게 적용되는 무작위 하루만 출현합니다.
+function eternalSharkDateFor(year){
+ var totalDays=((year%4===0&&year%100!==0)||year%400===0)?366:365;
+ var seed=(year*48271+19391)%2147483647;
+ var dayOfYear=(Math.abs(seed)%totalDays)+1;
+ // 생일·새해·설날·추석과 겹치지 않도록 다음 날짜로 이동합니다.
+ for(var attempt=0;attempt<totalDays;attempt++){
+  var candidate=new Date(year,0,dayOfYear);
+  var holiday=koreanHolidayForDate(candidate);
+  var m=candidate.getMonth(),d=candidate.getDate();
+  var excluded=(holiday!==null||(m===9&&d===16)||(m===11&&d===31)||(m===0&&d===1));
+  if(!excluded)return candidate;
+  dayOfYear=(dayOfYear%totalDays)+1;
+ }
+ return new Date(year,0,1);
+}
+var eternalSharkDate=eternalSharkDateFor(today.getFullYear());
+var isEternalSharkDay=today.getMonth()===eternalSharkDate.getMonth()&&today.getDate()===eternalSharkDate.getDate();
+var ETERNAL_SHARK={name:'이터널샤크',emoji:'🦈',warning:'연간 단 하루! 이터널샤크 출현!',color:'#45e5ff',annualLimited:true};
+var BIRTHDAY_MONSTER={name:'노란미어켓',emoji:'🟡🐾',warning:'생일 한정 노란미어켓 출현!',color:'#ffd84d'};
+var HAPPY_NEW_YEAR_MONSTER={name:'happy new year',emoji:'🎆🥳',warning:'새해 한정 happy new year 출현!',color:'#ffe45c'};
+var happyNewYearKst=getKSTParts(today);
+var isHappyNewYearTime=((+happyNewYearKst.month===12&&+happyNewYearKst.day===31&&+happyNewYearKst.hour>=23)||(+happyNewYearKst.month===1&&+happyNewYearKst.day===1&&+happyNewYearKst.hour<1));
+var RANDOM_MONSTER={name:'미스터리 괴물',emoji:'👾🌌',warning:'정체불명! 미스터리 괴물 출현!',color:'#b58cff'};
+var GLITCH_MONSTER={name:'글리치',emoji:'👾',warning:'⚠ GLITCH DETECTED! 글리치 출현!',color:'#39ff72',glitch:true};
+// 매년 월마다 날짜를 하나씩 무작위 지정합니다. 같은 해에는 모든 접속자에게 같은 날짜가 적용됩니다.
+function mysteryDayFor(year,month){
+ var seed=(year*9301+(month+1)*49297+233)%233280;
+ return 1+(seed%28);
+}
+var isRandomMonsterDay=!isBirthdayMonsterDay && today.getDate()===mysteryDayFor(today.getFullYear(),today.getMonth());
+// 생일 한정 괴물이 우선이며, 그 외 지정된 무작위 날짜에는 미스터리 괴물이 등장합니다.
+var seasonalMonster=isHappyNewYearTime?HAPPY_NEW_YEAR_MONSTER:(isEternalSharkDay?ETERNAL_SHARK:(isBirthdayMonsterDay?BIRTHDAY_MONSTER:(isRandomMonsterDay?RANDOM_MONSTER:MONTH_MONSTERS[today.getMonth()])));
+try{var si=document.getElementById('seasonIntro');if(si)si.textContent='👾 이번 달 특별 괴물: '+(seasonalMonster.name||'특별 괴물')+' · 도감에서 확인하세요!';}catch(e){}
+if(seasonIntroEl) seasonIntroEl.innerHTML=(isHappyNewYearTime?'🎆 <b>새해 한정 괴물 출현 시간!</b> '+HAPPY_NEW_YEAR_MONSTER.emoji+' happy new year<br><span style="font-size:12px;color:#b9c9e8">12월 31일 23:00부터 1월 1일 01:00까지만 등장합니다.</span>':(holidayBoss?'👑 <b>'+holidayName+' 당일 한정!</b> 토끼 보스 '+holidayBoss.emoji+'<br><span style="font-size:12px;color:#b9c9e8">명절 특별 보스가 오늘 출현합니다.</span>':(isEternalSharkDay?'🦈 <b>연간 단 하루!</b> 이터널샤크 '+ETERNAL_SHARK.emoji+'<br><span style="font-size:12px;color:#b9c9e8">올해의 무작위 날짜에만 출현합니다.</span>':(isBirthdayMonsterDay?'🎂 <b>오늘만 등장!</b> 생일 한정 노란미어켓 '+seasonalMonster.emoji:(isRandomMonsterDay?'🎲 <b>오늘은 미스터리 괴물 출현일!</b> '+seasonalMonster.name+' '+seasonalMonster.emoji:'🗓️ <b>이번 달 출현 괴물:</b> '+seasonalMonster.name+' '+seasonalMonster.emoji))))+'<br><span style="font-size:12px;color:#b9c9e8">📅 오늘: '+(today.getMonth()+1)+'월 '+today.getDate()+'일 · 미스터리 괴물 다음 출현일: '+(today.getMonth()+1)+'월 '+mysteryDayFor(today.getFullYear(),today.getMonth())+'일</span><br><span style="font-size:11px;color:#9fb4d8">도감에서 괴물별 출현 시기와 날짜를 확인하세요.</span>');
+if(seasonIntroEl){var seasonNames={winter:'겨울',spring:'봄',summer:'여름',autumn:'가을'};seasonIntroEl.innerHTML += '<br><span style="font-size:12px;color:#ffe29a">현재 계절: '+seasonNames[currentSeason]+' · '+currentSeasonPickup.emoji+' '+currentSeasonPickup.name+' 획득 시 +50점!</span>';}
+// 괴물 도감: 실제 출현한 괴물만 발견 처리하며 기기에 영구 저장합니다.
+var BESTIARY_KEY='monthlyMonsterBestiaryV1';
+var BESTIARY_REWARD_KEY='monthlyMonsterBestiaryRewardV2';
+var DARK_MONSTERS=[
+ {name:'그림자 망령',emoji:'👻',warning:'암시장 한정 그림자 망령 출현!',color:'#b58cff',dark:true},
+ {name:'공허 골렘',emoji:'🗿',warning:'암시장 한정 공허 골렘 출현!',color:'#7866d9',dark:true},
+ {name:'다크 드래곤',emoji:'🐉',warning:'암시장 한정 다크 드래곤 출현!',color:'#a64dff',dark:true}
+];
+var BLACK_MARKET_BOSS={name:'암흑 군주',emoji:'👑🌑',warning:'암시장 보스 암흑 군주 출현!',color:'#d16bff',dark:true,boss:true};
+var MUTANT_MONSTERS=[
+ {name:'빙결 눈사람',emoji:'⛄❄️',warning:'변이 괴물 빙결 눈사람 출현!',color:'#73eaff',mutant:true},
+ {name:'황금 벚꽃 괴물',emoji:'🌸✨',warning:'변이 괴물 황금 벚꽃 괴물 출현!',color:'#ffd45c',mutant:true},
+ {name:'폭주 로봇',emoji:'🤖⚡',warning:'변이 괴물 폭주 로봇 출현!',color:'#ff8b5c',mutant:true}
+];
+var BOUNTY_MONSTERS=[
+ {name:'브레이커 조',emoji:'⛓️',grade:'C급',chance:3.5,reward:1,description:'어떤 철창도 맨손으로 부수고 탈출해 버리는 괴력의 탈옥수.',color:'#d5b16b',bounty:true},
+ {name:'닥터 붐',emoji:'💣',grade:'B급',chance:2.5,reward:2,description:'어디든 화려하게 터뜨려야 직성이 풀리는 못 말리는 폭탄마.',color:'#f0a34c',bounty:true},
+ {name:'조커 퀸',emoji:'🃏',grade:'A급',chance:1.5,reward:3,description:'가짜 티켓과 속임수로 암시장까지 쥐락펴락하는 변장의 귀재.',color:'#c58cff',bounty:true},
+ {name:'팬텀 루팡',emoji:'🎩',grade:'S급',chance:0.8,reward:5,description:'밤마다 황금 트로피를 훔쳐 달아나는 전설의 신출귀몰 괴도.',color:'#ff5265',bounty:true},
+ {name:'글리치 잭',emoji:'💻',grade:'SS급',chance:0.3,reward:10,description:'필드의 글리치 현상을 일으키며 데이터를 해킹하는 천재 해커.',color:'#ff263f',bounty:true}
+];
+var CAPTAIN_POLICE={name:'캡틴 폴리스',emoji:'🚓',warning:'전용 합성 히든 몬스터 캡틴 폴리스!',color:'#6ebcff',legendary:true,hidden:true,description:'5명의 현상수배범을 모두 검거해 합류한 정의의 최고 수호자.'};
+var FUSION_MONSTERS=[
+ {name:'Happy birthday!',emoji:'🎂🎉',warning:'특별 합성 괴물 Happy birthday! 출현!',color:'#ff9de2',fusion:true},
+ {name:'4s',emoji:'4️⃣✨',warning:'특별 합성 괴물 4s 출현!',color:'#8deaff',fusion:true},
+ {name:'K.1201',emoji:'🌟🔮',warning:'특별 합성 괴물 K.1201 출현!',color:'#d9a7ff',fusion:true}
+];
+var FUSION_RECIPES=[
+ {id:'birthday',result:'Happy birthday!',ingredients:['노란미어켓','칠면조','호박 괴물','허수아비 괴물','폭주 로봇']},
+ {id:'4s',result:'4s',ingredients:['눈사람 괴물','학교 괴물','바다 괴물','호박 괴물','산타 괴물']},
+ {id:'k1201',result:'K.1201',ingredients:['happy new year','눈사람 괴물','산타 괴물','빙결 눈사람','황금 벚꽃 괴물']}
+];
+var FUSION_DATA_KEY='monthlyMonsterFusionStateV1';
+var baseSeasonalMonster=seasonalMonster;
+var fusionState={lastUsedAt:0,activeName:'',expiresAt:0};
+try{var savedFusion=JSON.parse(safeGetItem(FUSION_DATA_KEY)||'null');if(savedFusion&&typeof savedFusion==='object')fusionState={lastUsedAt:Number(savedFusion.lastUsedAt)||0,activeName:typeof savedFusion.activeName==='string'?savedFusion.activeName:'',expiresAt:Number(savedFusion.expiresAt)||0};}catch(e){}
+function activeFusionMonster(){
+ if(!fusionState.activeName||fusionState.expiresAt<=Date.now())return null;
+ return FUSION_MONSTERS.filter(function(m){return m.name===fusionState.activeName;})[0]||null;
+}
+function refreshFusionState(){
+ var active=activeFusionMonster();
+ if(!active&&fusionState.activeName){fusionState.activeName='';fusionState.expiresAt=0;safeSetItem(FUSION_DATA_KEY,JSON.stringify(fusionState));}
+ seasonalMonster=active||baseSeasonalMonster;
+ return active;
+}
+refreshFusionState();
+var MONSTER_CATALOG=MONTH_MONSTERS.concat([RANDOM_MONSTER,BIRTHDAY_MONSTER,HAPPY_NEW_YEAR_MONSTER,ETERNAL_SHARK,SEOL_BOSS,CHUSEOK_BOSS,GLITCH_MONSTER]).concat(DARK_MONSTERS).concat([BLACK_MARKET_BOSS]).concat(MUTANT_MONSTERS).concat(BOUNTY_MONSTERS).concat([CAPTAIN_POLICE]).concat(FUSION_MONSTERS);
+var discoveredMonsters=[];
+var runDiscoverySnapshot=[];
+try{var savedBestiary=JSON.parse(safeGetItem(BESTIARY_KEY)||'[]');if(Array.isArray(savedBestiary)) discoveredMonsters=savedBestiary.filter(function(x,index,arr){return typeof x==='string'&&MONSTER_CATALOG.some(function(m){return m.name===x;})&&arr.indexOf(x)===index;});}catch(e){discoveredMonsters=[];}
+safeSetItem(BESTIARY_KEY,JSON.stringify(discoveredMonsters));
+function monsterKey(monster){return monster.name;}
+function showMonsterToast(monster){
+ var el=document.getElementById('monsterToast');if(!el||!monster)return;
+ el.textContent='✨ 새로운 괴물 도감 등록 완료! '+monster.emoji+' '+monster.name;
+ el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
+}
+function updateBestiaryButton(){var b=document.getElementById('openBestiary');if(b)b.textContent='📖 괴물 도감 ('+discoveredMonsters.length+'/'+MONSTER_CATALOG.length+')';}
+function discoverMonster(monster){
+ if(!monster)return;var key=monsterKey(monster);
+ if(discoveredMonsters.indexOf(key)<0){discoveredMonsters.push(key);safeSetItem(BESTIARY_KEY,JSON.stringify(discoveredMonsters));showMonsterToast(monster);updateBestiaryButton();}
+}
+function showBountyAlert(monster){
+ var el=document.getElementById('monsterToast');if(!el||!monster)return;
+ el.textContent='🚨 ['+monster.grade+'] '+monster.name+' 출현! (현상금: 티켓 +'+monster.reward+'장)';
+ el.classList.remove('show','bounty-alert','bounty-elite');void el.offsetWidth;
+ el.classList.add('show',monster.grade==='S급'||monster.grade==='SS급'?'bounty-elite':'bounty-alert');
+ window.setTimeout(function(){if(el){el.classList.remove('bounty-alert','bounty-elite');}},3400);
+}
+function captureBountyMonster(obstacle){
+ if(!obstacle||!obstacle.bounty||obstacle.captured)return;
+ obstacle.captured=true;
+ var monster=obstacle.monster;
+ // 도감에 처음 등록되는 순간에만 현상금 티켓을 지급합니다.
+ // 이미 발견한 몬스터를 다시 검거하거나 게임을 재시작해도 보상은 반복 지급되지 않습니다.
+ var firstTime=discoveredMonsters.indexOf(monster.name)<0;
+ var paidList=[];
+ try{paidList=JSON.parse(safeGetItem('monthlyMonsterBountyPaid')||'[]');if(!Array.isArray(paidList))paidList=[];}catch(e){paidList=[];}
+ var rewardAlreadyPaid=paidList.indexOf(monster.name)>=0;
+ if(firstTime){
+  discoverMonster(monster);
+  if(!rewardAlreadyPaid){
+   // 보상 지급 기록을 먼저 저장해 중복 검거·재시작으로 인한 재지급을 차단합니다.
+   paidList.push(monster.name);
+   safeSetItem('monthlyMonsterBountyPaid',JSON.stringify(paidList));
+   addTickets(monster.reward,'현상수배범 '+monster.name+' 최초 발견');
+  }
+  triggerFlash(monster.grade==='S급'||monster.grade==='SS급'?'#ff334f':'#ffd34d',0.24);
+  shakeTime=Math.max(shakeTime,0.14);
+  addPopup(W/2,H*.25,'🚨 검거 성공! '+monster.name+(rewardAlreadyPaid?'':' · 티켓 +'+monster.reward),monster.color);
+  spawnParticles(laneCenter(obstacle.lane),H*.72,monster.color,24);
+  SFX.coin(8);
+ }else{
+  addPopup(W/2,H*.25,'🚨 '+monster.name+' 재검거! (최초 발견 보상은 1회)',monster.color);
+ }
+}
+function monsterAppearanceInfo(monster){
+ if(monster.name==='미스터리 괴물'){
+  var dates=[];
+  for(var mm=0;mm<12;mm++) dates.push((mm+1)+'월 '+mysteryDayFor(today.getFullYear(),mm)+'일');
+  return '출현일: '+today.getFullYear()+'년 무작위 날짜 · '+dates.join(', ');
+ }
+ if(monster.name==='노란미어켓') return '출현일: 매년 10월 16일';
+ if(monster.boss) return '암시장 기간 중 특별 보스로 등장';
+ if(monster.fusion) return '합성 성공 후 24시간 동안 등장 · 필드에서 발견하면 도감 등록';
+ if(monster.bounty) return '현상수배범 · '+monster.grade+' · 웨이브별 출현 확률 '+monster.chance+'% · 검거 보너스 티켓 +'+monster.reward+'장';
+ if(monster.hidden) return '필드 출현 없음 · 현상수배범 5종 특별 합성 전용';
+ if(monster.glitch) return '게임 플레이 도중 극히 낮은 확률로 무작위 출현';
+ if(monster.mutant) return '게임 중 낮은 확률로 무작위 출현';
+ if(monster.dark) return '암시장 구매 후 24시간 동안 출현';
+  if(monster.name==='이터널샤크') return '출현일: 매년 무작위 하루 · '+today.getFullYear()+'년 '+(eternalSharkDate.getMonth()+1)+'월 '+eternalSharkDate.getDate()+'일';
+ if(monster.name==='happy new year') return '새해 한정 · 매년 12월 31일 23:00 ~ 1월 1일 01:00';
+ if(monster.limited){var yr=today.getFullYear(),row=KOREAN_HOLIDAY_DATES[yr];var md=row?(monster.name.indexOf('설날')===0?row[0]+'월 '+row[1]+'일':row[2]+'월 '+row[3]+'일'):'1900~2050년 달력 자료';return '명절 한정 · '+(monster.name.indexOf('설날')===0?'음력 1월 1일':'음력 8월 15일')+' · '+yr+'년 '+md;} 
+ var idx=MONTH_MONSTERS.indexOf(monster);
+ return idx>=0?'출현 기간: 매년 '+(idx+1)+'월':'출현일 정보 없음';
+}
+function monsterDescription(monster){
+ var descriptions={
+ '눈사람 괴물':'겨울의 대표 괴물. 차가운 기운을 뿜으며 등장한다.',
+ '발렌타인 초콜릿 괴물':'달콤한 초콜릿 향으로 방심하게 만든다.',
+ '학교 괴물':'수업 종소리와 함께 나타나는 으스스한 괴물.',
+ '벚꽃 괴물':'분홍 꽃잎을 흩날리며 봄에 찾아온다.',
+ '장난감 로봇 괴물':'정확한 움직임으로 길을 막는 로봇 괴물.',
+ '장마 괴물':'빗방울과 천둥을 몰고 오는 괴물.',
+ '바다 괴물':'깊은 바다에서 올라온 촉수 괴물.',
+ '폭염 괴물':'뜨거운 열기를 내뿜는 여름 괴물.',
+ '허수아비 괴물':'가을 들판을 지키는 수상한 허수아비.',
+ '호박 괴물':'할로윈 밤에 나타나는 호박 괴물.',
+ '칠면조':'추수감사절 시즌에 등장하는 특별 손님.',
+ '산타 괴물':'선물 자루를 메고 찾아오는 겨울 괴물.',
+ '미스터리 괴물':'매달 정해진 무작위 날짜에만 나타나는 정체불명 괴물.',
+ '글리치':'게임 도중 극히 희귀하게 나타나는 디지털 괴물. 등장하면 주변 화면이 초록색 0과 1로 가득 찬 해킹 화면처럼 변한다.',
+ '노란미어켓':'10월 16일에만 등장하는 생일 한정 괴물.','happy new year':'새해 카운트다운 시간에만 나타나는 축제 괴물.','이터널샤크':'일 년에 단 하루, 매년 무작위로 정해지는 날짜에만 나타나는 희귀 상어 괴물.','그림자 망령':'암시장에서만 구매할 수 있으며 구매 후 24시간 동안 등장하는 그림자 괴물.','공허 골렘':'암시장에서만 구매할 수 있으며 구매 후 24시간 동안 등장하는 공허 괴물.','다크 드래곤':'암시장에서만 구매할 수 있으며 구매 후 24시간 동안 등장하는 어둠의 드래곤.','암흑 군주':'암시장 기간에 등장하는 특별 보스. 무사히 지나가면 다크코인 보상을 준다.','빙결 눈사람':'기존 눈사람 괴물이 변이한 희귀 괴물.','황금 벚꽃 괴물':'황금빛으로 변이한 벚꽃 괴물.','폭주 로봇':'속도와 빛이 강화된 변이 로봇 괴물.', '브레이커 조':'어떤 철창도 맨손으로 부수고 탈출해 버리는 괴력의 탈옥수.', '닥터 붐':'어디든 화려하게 터뜨려야 직성이 풀리는 못 말리는 폭탄마.', '조커 퀸':'가짜 티켓과 속임수로 암시장까지 쥐락펴락하는 변장의 귀재.', '팬텀 루팡':'밤마다 황금 트로피를 훔쳐 달아나는 전설의 신출귀몰 괴도.', '글리치 잭':'필드의 글리치 현상을 일으키며 데이터를 해킹하는 천재 해커.', '캡틴 폴리스':'5명의 현상수배범을 모두 검거해 합류한 정의의 최고 수호자.'};
+ if(monster.name==='설날 토끼 보스'||monster.name==='추석 토끼 보스') descriptions[monster.name]='한국 명절에만 나타나는 왕관을 쓴 특별한 토끼 보스. 움직임을 미리 예고한 뒤 안전한 레인 사이를 이동한다.';
+ return descriptions[monster.name]||'아직 알려진 정보가 많지 않다.';
+}
+function renderBestiary(){
+ var cards=MONSTER_CATALOG.map(function(m){var found=discoveredMonsters.indexOf(m.name)>=0;return '<div class="monsterCard '+(found?'':'locked')+'"><b>'+(found?m.emoji+' '+m.name:'🔒 미발견 괴물')+((m.name==='설날 토끼 보스'||m.name==='추석 토끼 보스')?'<span class=\"bestiaryTag\">명절 한정</span>':(m.name==='이터널샤크'?'<span class=\"bestiaryTag\">연간 하루 한정</span>':(m.glitch?'<span class=\"bestiaryTag\">전설</span>':(m.bounty?'<span class=\"bestiaryTag\">'+m.grade+' 수배</span>':(m.hidden?'<span class=\"bestiaryTag\">특별 합성</span>':'')))))+'</b><span>'+(found?monsterDescription(m):'게임에서 만나면 도감에 등록됩니다.')+'<br><span style="color:#9fb4d8">'+monsterAppearanceInfo(m)+'</span></span></div>';}).join('');
+ var complete=discoveredMonsters.length>=MONSTER_CATALOG.length;
+ var rewardClaimed=safeGetItem(BESTIARY_REWARD_KEY)==='1';
+ var rewardHtml='<div style="margin:10px 0;padding:12px;border:2px solid '+(complete?'#ffd34d':'#56627c')+';border-radius:12px;background:'+(complete?'#44351b':'#1b263d')+';text-align:center"><b style="color:#ffd34d">🏆 도감 완성 보상</b><div style="font-size:13px;margin-top:5px">'+(complete?(rewardClaimed?'✅ 황금 수집가 칭호 획득 완료!':'🎉 완성! 게임 종료 시 5,000점 보너스와 황금 수집가 칭호를 획득합니다.'):'🔒 괴물 '+(MONSTER_CATALOG.length-discoveredMonsters.length)+'종을 더 발견하면 보상이 열립니다.')+'</div></div>';
+ return '<div style="font-weight:900;color:#ffd34d;text-align:center;margin-bottom:8px">📖 괴물 도감 · '+discoveredMonsters.length+'/'+MONSTER_CATALOG.length+' 발견</div>'+rewardHtml+'<div class="bestiaryGrid">'+cards+'</div>';
+}
+function restoreOverlay(html){
+ overlay.innerHTML=html;
+ overlay.style.display='flex';
+ overlay.scrollTop=0;
+ nicknameEl=document.getElementById('nickname')||nicknameEl;
+ if(nicknameEl)bindNicknameInput(nicknameEl);
+ bindStartButtons();bindBestiaryButton();bindFusionButton();bindHowToButton();bindNewsButton();bindEventsButton();bindRewardButton();
+ updateBestiaryButton();updateTicketCount();
+}
+function showBestiary(){
+ var old=overlay.innerHTML;
+ overlay.innerHTML='<h1>📖 괴물 도감</h1><p>괴물이 게임에 실제로 등장하면 자동으로 등록됩니다.</p><div id="bestiaryPanel">'+renderBestiary()+'</div><button id="closeBestiary" class="mainBtn" type="button">돌아가기</button>';
+ overlay.style.display='flex';overlay.scrollTop=0;document.getElementById('closeBestiary').onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}restoreOverlay(old);};
+}
+function bindBestiaryButton(){var b=document.getElementById('openBestiary');if(b)b.onclick=showBestiary;}
+bindBestiaryButton();
+function fusionRemainingText(){return '재료를 모으면 언제든 합성 가능';}
+function renderCaptainPoliceSection(){
+ var allOwned=BOUNTY_MONSTERS.every(function(m){return discoveredMonsters.indexOf(m.name)>=0;});
+ var already=discoveredMonsters.indexOf(CAPTAIN_POLICE.name)>=0;
+ var cards=BOUNTY_MONSTERS.map(function(m){
+  var found=discoveredMonsters.indexOf(m.name)>=0;
+  var elite=m.grade==='S급'||m.grade==='SS급';
+  return '<div class="wanted-card '+(found?'found':'missing')+' '+(elite?'elite':'')+'"><div class="wanted-face">'+(found?m.emoji:'?')+'</div><div class="wanted-name">'+(found?m.name:'미검거 수배범')+'</div><div class="wanted-meta">'+m.grade+' · 확률 '+m.chance+'%<br>검거 보상 🎟️ +'+m.reward+'장</div></div>';
+ }).join('');
+ return '<section class="wanted-section"><div class="wanted-title">🚓 캡틴 폴리스 특별 합성</div><div class="wanted-subtitle">WANTED · 현상수배범 5인 검거 프로젝트 · '+BOUNTY_MONSTERS.filter(function(m){return discoveredMonsters.indexOf(m.name)>=0;}).length+'/5</div><div class="wanted-grid">'+cards+'</div><div class="skinPreview" style="margin-top:10px;border-color:#6ebcff">🚓 <b>캡틴 폴리스</b> · 전설 · 필드 출현 없음<br>수배범 5종을 모두 모으면 합성 가능</div><button class="rewardBtn wanted-craft" id="craftCaptainPolice" type="button" '+(allOwned&&!already?'':'disabled style="opacity:.45"')+'>'+(already?'✅ 캡틴 폴리스 영구 등록 완료':(allOwned?'🚓 캡틴 폴리스 합성하기':'🔒 수배범 '+(5-BOUNTY_MONSTERS.filter(function(m){return discoveredMonsters.indexOf(m.name)>=0;}).length)+'종 더 검거해야 함'))+'</button><div style="font-size:10px;color:#aebbd0;text-align:center;margin-top:5px">합성하면 현상수배범 5종은 도감에서 미보유 처리됩니다. 캡틴 폴리스가 이미 도감에 등록되면 재합성할 수 없습니다.</div></section>';
+}
+function fusionBecameReadyThisRun(){
+ var newlyFound=discoveredMonsters.filter(function(name){return runDiscoverySnapshot.indexOf(name)<0;});
+ if(!newlyFound.length)return false;
+ var normalReady=FUSION_RECIPES.some(function(r){
+  return discoveredMonsters.indexOf(r.result)<0 &&
+   r.ingredients.every(function(name){return discoveredMonsters.indexOf(name)>=0;}) &&
+   r.ingredients.some(function(name){return newlyFound.indexOf(name)>=0;});
+ });
+ var wantedReady=discoveredMonsters.indexOf(CAPTAIN_POLICE.name)<0 &&
+  BOUNTY_MONSTERS.every(function(m){return discoveredMonsters.indexOf(m.name)>=0;}) &&
+  BOUNTY_MONSTERS.some(function(m){return newlyFound.indexOf(m.name)>=0;});
+ return normalReady||wantedReady;
+}
+function renderFusionHub(){
+ refreshFusionState();
+ var active=activeFusionMonster();
+ var recipeHtml=FUSION_RECIPES.map(function(r){
+  var missing=r.ingredients.filter(function(name){return discoveredMonsters.indexOf(name)<0;});
+  var result=FUSION_MONSTERS.filter(function(m){return m.name===r.result;})[0];
+  var alreadyMade=discoveredMonsters.indexOf(r.result)>=0;
+  var ready=missing.length===0&&!alreadyMade;
+  return '<div style="background:#1c2942;border:1px solid #536484;border-radius:11px;padding:10px;margin:8px 0;text-align:left"><b style="font-size:15px;color:#ffe28a">'+result.emoji+' '+r.result+'</b><div style="font-size:12px;color:#cbd8f2;margin:6px 0">재료: '+r.ingredients.join(' + ')+'</div><div style="font-size:11px;color:'+(missing.length?'#ffb5b5':'#9deecb')+'">'+(alreadyMade?'이미 도감에 등록된 합성 몬스터입니다. 재합성할 수 없습니다.':(missing.length?'미보유 재료: '+missing.join(', '):'재료 모두 도감 보유!'))+'</div><button class="rewardBtn" type="button" data-fuse="'+r.id+'" '+(ready?'':'disabled style="opacity:.45"')+'>'+(ready?'🧬 합성하기':(alreadyMade?'✅ 합성 완료':'🔒 재료 부족'))+'</button></div>';
+ }).join('');
+ return '<div style="width:min(94%,390px);max-height:56vh;overflow:auto;background:#111b30;border:1px solid #596b91;border-radius:12px;padding:10px;margin:8px 0;text-align:left"><div style="text-align:center;font-weight:900;color:#ffd34d">🧬 몬스터 합성 연구소</div><p style="text-align:center">도감에 등록된 몬스터를 재료로 합성할 수 있어요.</p>'+(active?'<div class="skinPreview" style="border-color:#8deaff">현재 합성 몬스터: '+active.emoji+' <b>'+active.name+'</b><br>필드 등장 가능 시간: '+Math.max(0,Math.ceil((fusionState.expiresAt-Date.now())/3600000))+'시간 이내</div>':'<div class="skinPreview">현재 활성화된 합성 몬스터 없음</div>')+'<div class="skinPreview">재료 5종을 모두 보유하면 횟수 제한 없이 합성 가능해요. 합성하면 재료 5종은 도감에서 미보유 처리되며, 합성 결과가 이미 도감에 등록되어 있으면 다시 합성할 수 없습니다.</div>'+recipeHtml+renderCaptainPoliceSection()+'</div>';
+}
+function showFusionHub(){
+ var old=overlay.innerHTML;
+ overlay.innerHTML='<button id="closeFusionX" type="button" aria-label="합성창 닫기">×</button><h1>🧬 몬스터 합성</h1>'+renderFusionHub()+'<button id="closeFusion" class="mainBtn" type="button">결과창으로 돌아가기</button>';
+ overlay.style.display='flex';overlay.scrollTop=0;
+ var closeFusionView=function(e){if(e){e.preventDefault();e.stopPropagation();}restoreOverlay(old);};
+ var close=document.getElementById('closeFusion');if(close)close.onclick=closeFusionView;
+ var closeX=document.getElementById('closeFusionX');if(closeX)closeX.onclick=closeFusionView;
+ Array.prototype.forEach.call(overlay.querySelectorAll('[data-fuse]'),function(btn){btn.onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}var recipe=FUSION_RECIPES.filter(function(r){return r.id===btn.getAttribute('data-fuse');})[0];if(!recipe)return;var resultAlreadyOwned=discoveredMonsters.indexOf(recipe.result)>=0;if(resultAlreadyOwned){alert('이미 도감에 등록된 합성 몬스터라 다시 합성할 수 없어요.');showFusionHub();return;}var missing=recipe.ingredients.filter(function(name){return discoveredMonsters.indexOf(name)<0;});if(missing.length){alert('도감에 등록되지 않은 재료가 있어요: '+missing.join(', '));return;}var result=FUSION_MONSTERS.filter(function(m){return m.name===recipe.result;})[0];if(!result)return;discoveredMonsters=discoveredMonsters.filter(function(name){return recipe.ingredients.indexOf(name)<0;});safeSetItem(BESTIARY_KEY,JSON.stringify(discoveredMonsters));fusionState.lastUsedAt=Date.now();fusionState.activeName=result.name;fusionState.expiresAt=Date.now()+86400000;safeSetItem(FUSION_DATA_KEY,JSON.stringify(fusionState));refreshFusionState();updateBestiaryButton();alert('🎉 합성 성공! '+result.name+'이(가) 24시간 동안 등장합니다. 필드에서 발견해야 도감에 등록됩니다.');showFusionHub();};});
+ var captainBtn=document.getElementById('craftCaptainPolice');
+ if(captainBtn)captainBtn.onclick=function(e){
+  if(e){e.preventDefault();e.stopPropagation();}
+  var allOwned=BOUNTY_MONSTERS.every(function(m){return discoveredMonsters.indexOf(m.name)>=0;});
+  if(!allOwned||discoveredMonsters.indexOf(CAPTAIN_POLICE.name)>=0)return;
+  discoveredMonsters=discoveredMonsters.filter(function(name){return !BOUNTY_MONSTERS.some(function(m){return m.name===name;});});
+  safeSetItem(BESTIARY_KEY,JSON.stringify(discoveredMonsters));
+  discoverMonster(CAPTAIN_POLICE);
+  safeSetItem(BESTIARY_KEY,JSON.stringify(discoveredMonsters));
+  updateBestiaryButton();
+  overlay.innerHTML='<h1>🚓 특별 합성 성공!</h1><div class="captain-celebration"><div class="captain-siren">🚨🚓🚨</div><div style="font-size:25px;font-weight:1000;color:#ffd34d;margin:8px 0">캡틴 폴리스</div><div style="font-size:13px;color:#e9f3ff">현상수배범 5명을 모두 검거하고<br>정의의 최고 수호자가 합류했습니다!</div><div style="font-size:11px;color:#aebbd0;margin-top:8px">도감에 영구 등록 완료 · 수배범 기록 유지</div></div><button id="captainCelebrateClose" class="mainBtn" type="button">확인</button>';
+  var done=document.getElementById('captainCelebrateClose');
+  if(done)done.onclick=function(){restoreOverlay(old);showFusionHub();};
+  triggerFlash('#ffd34d',0.45);shakeTime=Math.max(shakeTime,0.25);SFX.stageUp();
+ };
+}
+function bindFusionButton(){var b=document.getElementById('openFusion');if(b)b.onclick=showFusionHub;}
+bindFusionButton();
+function showHowTo(){
+ var old=overlay.innerHTML;
+ overlay.innerHTML='<h1>❔ 게임 방법</h1><div id="howtoPanel">'+
+ '<h3>🎮 기본 규칙</h3><ul><li>3개 레인 사이를 이동하며 장애물과 괴물을 피하세요.</li><li>코인을 모아 점수를 올리고, 오래 버틸수록 난이도가 상승합니다.</li><li>1,000점부터 헬 모드가 시작됩니다.</li></ul>'+
+ '<h3>📅 월별 괴물</h3><ul><li>매월 해당 달의 특별 괴물이 등장합니다.</li><li>미스터리 괴물은 매달 정해진 무작위 날짜에 출현합니다.</li><li>이터널샤크는 매년 무작위로 정해지는 단 하루만 등장합니다.</li><li>10월 16일에는 생일 한정 노란미어켓이 등장합니다.</li><li>설날·추석 당일에는 토끼 보스가 등장합니다.</li></ul>'+
+ '<h3>💥 크리티컬 회피</h3><ul><li>장애물이 바로 앞까지 왔을 때 레인을 바꾸면 추가 점수와 슬로 모션을 얻습니다.</li><li>정확한 타이밍에는 CRITICAL x2 보너스를 받습니다.</li></ul>'+
+ '<h3>🎟️ 티켓과 스킨</h3><ul><li>한 판에서 1000점을 처음 달성하면 티켓 1개를 받습니다.</li><li>미션 완료로도 티켓을 받을 수 있습니다.</li><li>티켓 1개로 스킨 룰렛을 돌릴 수 있습니다.</li></ul>'+ '<h3>🌑 암시장</h3><ul><li>매년 무작위로 정해진 7일 동안만 열립니다.</li><li>하얀 코인 5개로 다크코인 1개를 구매할 수 있습니다.</li><li>암시장 몬스터를 구매하면 24시간 동안 출현하며 도감에 등록됩니다.</li><li>암시장 기간에는 암흑 군주 보스가 등장하며 무사히 통과하면 다크코인 3개와 하얀 코인 5개를 받습니다.</li><li>비밀 상품은 하루에 한 번 구매할 수 있습니다.</li></ul><h3>🧬 변이 괴물</h3><ul><li>게임 중 낮은 확률로 변이 괴물이 등장합니다.</li><li>변이 괴물은 도감에 별도로 기록됩니다.</li></ul><h3>🍂 계절 이벤트</h3><ul><li>계절별 수집 아이템을 모아 계절 미션을 완료할 수 있습니다.</li><li>미션을 완료하면 다음 계절 미션이 자동으로 주어지며, 미션마다 하얀 코인 5개와 티켓 1개를 받습니다.</li><li>계절이 바뀌면 미션 진행도와 수집 아이템이 새 계절 기준으로 바뀝니다.</li></ul>'+ '<h3>🎁 아이템과 스킬</h3><ul><li>코인: 점수와 피버 게이지 증가</li><li>B: 터보 부스트 · 이동 속도와 점수 보너스 증가</li><li>M: 자석 · 주변 코인을 끌어당김</li><li>S: 보호막 · 충돌 1회 방어</li><li>F: 피버 돌진 · 잠시 무적이 되고 장애물을 파괴</li></ul>'+
+ '<h3>⌨️ 조작법</h3><ul><li>PC: ← / → 또는 A / D</li><li>모바일: 아래 ◀ ▶ 버튼 또는 게임 화면 좌우 스와이프</li><li>B / M / S / F는 아이템을 획득하면 자동 발동합니다.</li></ul></div><button id="closeHowTo" class="mainBtn" type="button">닫기</button>';
+ overlay.style.display='flex';
+ document.getElementById('closeHowTo').onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}restoreOverlay(old);};
+}
+function bindHowToButton(){var b=document.getElementById('openHowTo');if(b)b.onclick=showHowTo;}
+
+function newsCard(title,subtitle,body){
+ return '<section style="text-align:left;background:linear-gradient(135deg,#17243b,#202c48);border:1px solid #52658b;border-radius:12px;padding:12px;margin:9px 0;box-shadow:0 4px 14px #0003"><div style="font-weight:900;color:#ffe18a">'+title+'</div>'+(subtitle?'<div style="font-size:11px;color:#a9c6f1;margin-top:4px">'+subtitle+'</div>':'')+'<div style="font-size:13px;line-height:1.55;color:#e1e9fa;margin-top:7px">'+body+'</div></section>';
+}
+function showNews(){
+ var old=overlay.innerHTML;
+ var monthIndex=(new Date()).getMonth();
+ var monthMonster=MONTH_MONSTERS[monthIndex];
+ var now=new Date();
+ var updates=[
+  ['2026-12-05','부활 기능 오류 수정','티켓 5개 사용 후 장애물과 레이저를 정리하고 게임을 확실히 재개하도록 수정했습니다.'],
+  ['2026-11-30 17:08','티켓 안정성 수정','부활권 구매 시 티켓 부족 안내를 표시하고, 티켓이 음수가 되지 않도록 보완했습니다.'],
+  ['2026-11-30 17:08','소식 메뉴 추가','업데이트와 이벤트 안내를 확인할 수 있도록 소식 화면을 추가했습니다.'],
+  ['2026-11-29 12:01','미션 난이도 조정','괴물 발견 미션을 제외하고 점수·플레이 횟수 미션을 조정했습니다.'],
+  ['2026-11-29 12:01','한정 스킨 상점','5분마다 판매 상품이 바뀌는 한정 스킨 상점을 추가했습니다.'],
+  ['2026-12-06','대규모 콘텐츠 업데이트','암시장 보스, 비밀 상품, 변이 괴물, 계절 이벤트, 오라 강화 기능을 추가했습니다.'],
+  ['2026-12-09','이벤트 일정 안내 강화','개발자 이벤트, 노란미어켓, 미스터리 괴물, 이터널샤크, 새해 한정 괴물, 명절 토끼 보스의 일정을 한곳에서 확인할 수 있습니다.']
+ ];
+ var updateHtml=updates.map(function(u){return newsCard('🛠️ '+u[1],u[0],u[2]);}).join('');
+ var monthlyHtml=newsCard('👾 '+(now.getMonth()+1)+'월의 기본 특별 몬스터',monthMonster.emoji+' '+monthMonster.name,
+  '이번 달 기본 출현 몬스터입니다. 게임을 플레이하면 해당 월의 몬스터가 등장합니다. 월별 몬스터는 달이 바뀌면 자동으로 변경됩니다.')+
+  newsCard('🎲 이번 달의 비밀 출현','미스터리 괴물 · '+(now.getMonth()+1)+'월 '+mysteryDayFor(now.getFullYear(),now.getMonth())+'일',
+  '미스터리 괴물은 매월 무작위로 정해진 하루 동안만 출현합니다. 날짜는 해당 월과 연도에 고정되어 게임을 다시 실행해도 바뀌지 않습니다. 정확한 남은 시간은 새로운 이벤트 화면에서 확인하세요.');
+ overlay.innerHTML='<h1>📢 소식</h1><div style="width:min(100%,540px);max-height:62vh;overflow:auto;padding:4px 8px"><h3 style="color:#ffe18a">👾 이번 달 등장 몬스터</h3>'+monthlyHtml+'<h3 style="color:#ffe18a;margin-top:16px">🛠️ 추가된 콘텐츠 및 업데이트</h3>'+updateHtml+'<p style="font-size:11px;color:#9fb4d8;text-align:center">한정 이벤트의 자세한 날짜와 실시간 카운트다운은 로비의 🎉 새로운 이벤트에서 확인하세요.</p></div><button id="closeNews" class="mainBtn" type="button">닫기</button>';
+ overlay.style.display='flex';
+ document.getElementById('closeNews').onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}restoreOverlay(old);};
+}
+
+function bindNewsButton(){var b=document.getElementById('openNews');if(b)b.onclick=showNews;}
+var eventUiTimer=null;
+function eventKstParts(date){return getKSTParts(date||new Date());}
+function eventKstStamp(y,m,d,hour){return Date.UTC(y,m-1,d,hour||0,0,0)-9*60*60*1000;}
+function eventDuration(ms){
+ ms=Math.max(0,Math.floor(ms/1000));
+ var days=Math.floor(ms/86400);ms%=86400;
+ var hours=Math.floor(ms/3600);ms%=3600;
+ var mins=Math.floor(ms/60),secs=ms%60;
+ return (days?days+'일 ':'')+hours+'시간 '+mins+'분 '+secs+'초';
+}
+function eventDateText(date){return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',weekday:'long'}).format(date);}
+function eventNextWeekly(now){
+ var k=eventKstParts(now),weekday={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[k.weekday];
+ var y=+k.year,m=+k.month,d=+k.day,h=+k.hour;
+ var active=weekday===6&&h>=20&&h<21;
+ if(active)return {active:true,start:eventKstStamp(y,m,d,20),end:eventKstStamp(y,m,d,21)};
+ var offset=(6-weekday+7)%7;
+ if(offset===0)offset=7;
+ var base=new Date(Date.UTC(y,m-1,d+offset));
+ return {active:false,start:eventKstStamp(base.getUTCFullYear(),base.getUTCMonth()+1,base.getUTCDate(),20),end:eventKstStamp(base.getUTCFullYear(),base.getUTCMonth()+1,base.getUTCDate(),21)};
+}
+function eventNextAnnualOct16(now){
+ var k=eventKstParts(now),y=+k.year,target=eventKstStamp(y,10,16,0);
+ if(now.getTime()>=target+86400000)target=eventKstStamp(y+1,10,16,0);
+ return target;
+}
+function eventNextMystery(now){
+ var k=eventKstParts(now),y=+k.year,m=+k.month-1,d=+k.day;
+ var day=mysteryDayFor(y,m),target=eventKstStamp(y,m+1,day,0);
+ if(now.getTime()>=target+86400000){m++;if(m>=12){m=0;y++;}day=mysteryDayFor(y,m);target=eventKstStamp(y,m+1,day,0);}
+ return {time:target,year:y,month:m+1,day:day};
+}
+function eventNextEternal(now){
+ var k=eventKstParts(now),y=+k.year,dt=eternalSharkDateFor(y);
+ var target=eventKstStamp(dt.getFullYear(),dt.getMonth()+1,dt.getDate(),0);
+ if(now.getTime()>=target+86400000){y++;dt=eternalSharkDateFor(y);target=eventKstStamp(dt.getFullYear(),dt.getMonth()+1,dt.getDate(),0);}
+ return {time:target,year:dt.getFullYear(),month:dt.getMonth()+1,day:dt.getDate()};
+}
+function eventNextNewYear(now){
+ var k=eventKstParts(now),y=+k.year,target;
+ if(+k.month===1&&+k.day===1&&+k.hour<1)target=eventKstStamp(y-1,12,31,23);
+ else{target=eventKstStamp(y,12,31,23);if(now.getTime()>=target+2*60*60*1000)target=eventKstStamp(y+1,12,31,23);}
+ return {start:target,end:target+2*60*60*1000,year:(new Date(target+9*60*60*1000)).getUTCFullYear()};
+}
+function eventNextHoliday(now){
+ var startDay=Math.floor((now.getTime()+9*60*60*1000)/86400000);
+ for(var offset=0;offset<=370;offset++){
+  var noon=new Date((startDay+offset)*86400000+3*60*60*1000);
+  var name=koreanHolidayForDate(noon);
+  if(name==='설날'||name==='추석'){
+   var y=noon.getUTCFullYear(),m=noon.getUTCMonth()+1,d=noon.getUTCDate();
+   var start=eventKstStamp(y,m,d,0);
+   if(now.getTime()<start+86400000)return {name:name,time:start,year:y,month:m,day:d};
+  }
+ }
+ return null;
+}
+function eventCard(title,details,id){
+ return '<section style="text-align:left;background:linear-gradient(135deg,#17243b,#202c48);border:1px solid #52658b;border-radius:12px;padding:12px;margin:9px 0"><div style="font-weight:900;color:#ffe18a;font-size:15px">'+title+'</div><div style="font-size:12px;line-height:1.55;color:#dce7fb;margin-top:6px">'+details+'</div><div id="'+id+'" style="font-size:13px;font-weight:900;color:#8fe9ff;margin-top:8px">일정 계산 중...</div></section>';
+}
+function updateEventUiCountdowns(){
+ var root=document.getElementById('eventUiContent');if(!root)return;
+ var now=new Date(),k=eventKstParts(now),weekly=eventNextWeekly(now),mystery=eventNextMystery(now),shark=eventNextEternal(now),ny=eventNextNewYear(now),holiday=eventNextHoliday(now),market=blackMarketState(now);
+ function put(id,html){var el=document.getElementById(id);if(el)el.innerHTML=html;}
+ put('evDeveloper',weekly.active?'🟢 진행 중 · 종료까지 '+eventDuration(weekly.end-now.getTime()):'다음 시작: '+eventDateText(new Date(weekly.start))+' 20:00 · 시작까지 '+eventDuration(weekly.start-now.getTime()));
+ var oct=eventNextAnnualOct16(now);put('evYellow',now.getTime()>=oct&&now.getTime()<oct+86400000?'🟢 오늘 노란미어켓 출현 중 · 종료까지 '+eventDuration(oct+86400000-now.getTime()):'다음 등장: '+eventDateText(new Date(oct))+' · 등장까지 '+eventDuration(oct-now.getTime())+'<br>매년 10월 16일 하루 한정');
+ put('evMystery',now.getTime()>=mystery.time&&now.getTime()<mystery.time+86400000?'🟢 오늘 미스터리 괴물 출현 중 · 종료까지 '+eventDuration(mystery.time+86400000-now.getTime()):'다음 출현: '+mystery.year+'년 '+mystery.month+'월 '+mystery.day+'일 · 출현까지 '+eventDuration(mystery.time-now.getTime())+'<br>매월 무작위 하루, 해당 날짜 00:00~24:00');
+ put('evShark',now.getTime()>=shark.time&&now.getTime()<shark.time+86400000?'🟢 오늘 이터널샤크 출현 중 · 종료까지 '+eventDuration(shark.time+86400000-now.getTime()):'다음 출현: '+shark.year+'년 '+shark.month+'월 '+shark.day+'일 · 출현까지 '+eventDuration(shark.time-now.getTime())+'<br>매년 무작위 하루, 해당 날짜 00:00~24:00');
+ put('evMarket',market.active?'🟢 암시장 진행 중 · 종료까지 '+eventDuration(market.end-now.getTime())+'<br>종료: '+eventDateText(new Date(market.end-1)):'다음 개장: '+eventDateText(market.start)+' · 개장까지 '+eventDuration(market.start-now.getTime())+'<br>개장 후 7일간 운영');
+ put('evNewYear',now.getTime()>=ny.start&&now.getTime()<ny.end?'🎆 진행 중 · 종료까지 '+eventDuration(ny.end-now.getTime()):'다음 시작: '+eventDateText(new Date(ny.start))+' 23:00 · 시작까지 '+eventDuration(ny.start-now.getTime())+'<br>종료: 1월 1일 01:00 (한국시간)');
+ put('evHoliday',holiday?(now.getTime()>=holiday.time&&now.getTime()<holiday.time+86400000?'🟢 오늘은 '+holiday.name+' · 토끼 보스 출현 중 · 종료까지 '+eventDuration(holiday.time+86400000-now.getTime()):'다음 일정: '+holiday.name+' · '+holiday.year+'년 '+holiday.month+'월 '+holiday.day+'일 · 시작까지 '+eventDuration(holiday.time-now.getTime()))+'<br>설날과 추석 당일에만 토끼 보스 출현':'다음 명절 날짜를 확인할 수 없습니다.');
+}
+function showNewEvents(){
+ var old=overlay.innerHTML;
+ var html='<h1>🎉 새로운 이벤트</h1><p style="font-size:11px;color:#9fb4d8;margin:0 0 7px">모든 시간은 한국시간(KST) 기준 · 일정은 자동 갱신됩니다.</p><div id="eventUiContent" style="width:min(100%,540px);max-height:61vh;overflow:auto;padding:4px 8px">'+
+ eventCard('🎊 개발자 이벤트','매주 토요일 20:00~21:00 진행합니다. 이벤트 시간에는 아이템과 코인이 평소보다 많이 등장합니다. 20:00에 시작하고 21:00에 종료됩니다.','evDeveloper')+
+ eventCard('🟡🐾 노란미어켓','매년 10월 16일 하루만 등장하는 생일 한정 몬스터입니다. 날짜가 바뀌면 다음 해 일정으로 자동 갱신됩니다.','evYellow')+
+ eventCard('👾🌌 미스터리 괴물','매월 무작위로 정해지는 단 하루 출현합니다. 같은 달에는 게임을 재시작해도 날짜가 바뀌지 않습니다.','evMystery')+
+ eventCard('🦈 이터널샤크','매년 무작위로 정해지는 단 하루 출현합니다. 해당 연도에는 모든 플레이어에게 같은 날짜가 적용됩니다.','evShark')+
+ eventCard('🌑 암시장','매년 무작위 날짜에 개장하며 7일간 운영됩니다. 개장 중에는 암시장 관련 상품과 콘텐츠를 이용할 수 있습니다.','evMarket')+
+ eventCard('🎆 Happy New Year','매년 12월 31일 23:00부터 다음 해 1월 1일 01:00까지 등장합니다. 새해 전용 한정 몬스터입니다.','evNewYear')+
+ eventCard('🐰👑 명절 토끼 보스','설날과 추석에만 등장합니다. 명절 당일 한정 보스이며 평상시에는 출현하지 않습니다.','evHoliday')+
+ '</div><button id="closeEvents" class="mainBtn" type="button">닫기</button>';
+ overlay.innerHTML=html;overlay.style.display='flex';updateEventUiCountdowns();
+ if(eventUiTimer)clearInterval(eventUiTimer);eventUiTimer=setInterval(updateEventUiCountdowns,1000);
+ document.getElementById('closeEvents').onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}if(eventUiTimer){clearInterval(eventUiTimer);eventUiTimer=null;}restoreOverlay(old);};
+}
+function bindEventsButton(){var b=document.getElementById('openEvents');if(b)b.onclick=showNewEvents;}
+
+
+bindHowToButton();bindEventsButton();updateBestiaryButton();
+
+
+function cleanNickname(value){return String(value||'').replace(/[&<>\"']/g,'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,12);}
+function bindNicknameInput(el){
+ if(!el) return;
+ el.addEventListener('input',function(){
+  var clean=cleanNickname(el.value);
+  if(el.value!==clean)el.value=clean;
+  el.setCustomValidity('');
+  if(el.id==='nickname'&&clean)safeSetItem('obstaclePlayerNickname',clean);
+ });
+}
+
+
+var TICKET_KEY='monthlyMonsterTicketsV1', SKIN_OWNED_KEY='monthlyMonsterOwnedSkinsV1', WHITE_COIN_KEY='monthlyMonsterWhiteCoinsV1';
+var DARK_COIN_KEY='monthlyMonsterDarkCoinsV1', DARK_OWNED_KEY='monthlyMonsterDarkOwnedV1', DARK_ACTIVE_KEY='monthlyMonsterDarkActiveV1', DARK_AURA_KEY='monthlyMonsterDarkAuraV1', DARK_AURA_LEVEL_KEY='monthlyMonsterDarkAuraLevelV1';
+var darkAuraLevel=Math.max(0,Math.min(3,parseInt(safeGetItem(DARK_AURA_LEVEL_KEY)||'0',10)||0));
+var darkCoins=Math.max(0,parseInt(safeGetItem(DARK_COIN_KEY)||'0',10)||0);
+var darkOwned=[];try{darkOwned=JSON.parse(safeGetItem(DARK_OWNED_KEY)||'[]');if(!Array.isArray(darkOwned))darkOwned=[];}catch(e){darkOwned=[];}
+darkOwned=darkOwned.filter(function(n,i,a){return DARK_MONSTERS.some(function(m){return m.name===n;})&&a.indexOf(n)===i;});
+var darkActive={};try{darkActive=JSON.parse(safeGetItem(DARK_ACTIVE_KEY)||'{}')||{};}catch(e){darkActive={};}
+var darkAuraOwned=safeGetItem(DARK_AURA_KEY)==='1'||darkAuraLevel>0;
+var SKIN_EQUIPPED_KEY='monthlyMonsterEquippedSkinV1', MISSION_CLAIM_KEY='monthlyMonsterMissionClaimsV1';
+var EFFECT_OWNED_KEY='monthlyMonsterSparkleOwnedV1', EFFECT_ON_KEY='monthlyMonsterSparkleOnV1';
+var sparkleOwned=safeGetItem(EFFECT_OWNED_KEY)==='1', sparkleOn=safeGetItem(EFFECT_ON_KEY)!=='0';
+var reviveUsed=false, revivePromptActive=false;
+var RUN_COUNT_KEY='monthlyMonsterCompletedRunsV1';
+var tickets=Math.max(0,parseInt(safeGetItem(TICKET_KEY)||'0',10)||0);
+var whiteCoins=Math.max(0,parseInt(safeGetItem(WHITE_COIN_KEY)||'0',10)||0);
+var CHEST_COUNT_KEY='monthlyMonsterChestCountV1', CHEST_MONTH_KEY='monthlyMonsterChestMonthlyGrantV1', CHEST_COINS_KEY='monthlyMonsterChestCoinsV1';
+var chestCount=Math.max(0,parseInt(safeGetItem(CHEST_COUNT_KEY)||'0',10)||0);
+var chestCoins=Math.max(0,parseInt(safeGetItem(CHEST_COINS_KEY)||'0',10)||0);
+var ownedSkins=[];try{ownedSkins=JSON.parse(safeGetItem(SKIN_OWNED_KEY)||'[]');if(!Array.isArray(ownedSkins))ownedSkins=[];}catch(e){ownedSkins=[];}
+var equippedSkin=safeGetItem(SKIN_EQUIPPED_KEY)||'기본';
+var missionClaims={};try{missionClaims=JSON.parse(safeGetItem(MISSION_CLAIM_KEY)||'{}')||{};}catch(e){missionClaims={};}
+var completedRuns=Math.max(0,parseInt(safeGetItem(RUN_COUNT_KEY)||'0',10)||0);
+var SEASON_EVENT_KEY='monthlyMonsterSeasonEventV1';var seasonEventState={key:'',count:0,claimed:false};try{seasonEventState=JSON.parse(safeGetItem(SEASON_EVENT_KEY)||'null')||seasonEventState;}catch(e){}
+var ticketAwardedThisRun=false;
+ownedSkins=ownedSkins.filter(function(name){return name!=='크리스탈 한정';});
+if(equippedSkin==='크리스탈 한정')equippedSkin='기본';
+var developerEventActive=false;
+var developerEventWasActive=false;
+var SKINS=[
+ {name:'기본',color:'#ffd34d',glow:'#ffd34d',emoji:'⭐'},
+  {name:'다크',color:'#21152f',glow:'#a64dff',emoji:'🌑'},
+  {name:'공허',color:'#34205c',glow:'#d5a5ff',emoji:'🌀'},
+ {name:'아이스',color:'#63e7ff',glow:'#63e7ff',emoji:'❄️'},
+ {name:'네온',color:'#65ff9b',glow:'#65ff9b',emoji:'💚'},
+ {name:'갤럭시',color:'#bd8cff',glow:'#bd8cff',emoji:'🌌'},
+ {name:'새해 불꽃',color:'#ff6f91',glow:'#ffe45c',emoji:'🎆'},
+ // 봄 스킨
+ {name:'벚꽃',color:'#ff9fc8',glow:'#ffd5e7',emoji:'🌸'},
+ {name:'새싹',color:'#8be28b',glow:'#c8ffc8',emoji:'🌱'},
+ {name:'나비',color:'#a9a2ff',glow:'#e2dfff',emoji:'🦋'},
+ {name:'튤립',color:'#ff718f',glow:'#ffc0d0',emoji:'🌷'},
+ {name:'봄비',color:'#8bdcff',glow:'#d2f3ff',emoji:'🌦️'},
+ // 여름 스킨
+ {name:'바다',color:'#26c9e8',glow:'#a5f4ff',emoji:'🌊'},
+ {name:'수박',color:'#ff6680',glow:'#9cff9c',emoji:'🍉'},
+ {name:'파도',color:'#2488ff',glow:'#9ed3ff',emoji:'🏄'},
+ {name:'열대야',color:'#9d78ff',glow:'#ffd1fa',emoji:'🌴'},
+ {name:'아이스크림',color:'#ffb6d9',glow:'#fff0a8',emoji:'🍦'},
+ // 가을 스킨
+ {name:'단풍',color:'#e87532',glow:'#ffc078',emoji:'🍁'},
+ {name:'도토리',color:'#a97942',glow:'#e7c18c',emoji:'🌰'},
+ {name:'호박',color:'#ff9b43',glow:'#ffe0a3',emoji:'🎃'},
+ {name:'황금 들판',color:'#d9b64d',glow:'#fff0a3',emoji:'🌾'},
+ {name:'다람쥐',color:'#b8794c',glow:'#ffd0a6',emoji:'🐿️'},
+ // 겨울 스킨
+ {name:'눈꽃',color:'#d8f4ff',glow:'#ffffff',emoji:'❄️'},
+ {name:'눈사람',color:'#a9eaff',glow:'#eaffff',emoji:'☃️'},
+ {name:'산타',color:'#ed5364',glow:'#ffd4d8',emoji:'🎅'},
+ {name:'펭귄',color:'#9bb8d5',glow:'#ffffff',emoji:'🐧'},
+ {name:'오로라',color:'#8bdbd0',glow:'#c8aaff',emoji:'🌌'},
+ {name:'1월 보스 스킨',color:'#9deaff',glow:'#d9f8ff',emoji:'☃️'},
+ {name:'2월 보스 스킨',color:'#b87955',glow:'#f2c5a2',emoji:'🍫'},
+ {name:'3월 보스 스킨',color:'#b8a1ff',glow:'#e4dcff',emoji:'🏫'},
+ {name:'4월 보스 스킨',color:'#ff9fc8',glow:'#ffd5e7',emoji:'🌸'},
+ {name:'5월 보스 스킨',color:'#77e6e0',glow:'#c9fffa',emoji:'🤖'},
+ {name:'6월 보스 스킨',color:'#83baff',glow:'#d5e8ff',emoji:'🌧️'},
+ {name:'7월 보스 스킨',color:'#5ce4d0',glow:'#c7fff5',emoji:'🦑'},
+ {name:'8월 보스 스킨',color:'#ffb45c',glow:'#ffe0ae',emoji:'🌞'},
+ {name:'9월 보스 스킨',color:'#d6b36a',glow:'#f7e4ad',emoji:'🌾'},
+ {name:'10월 보스 스킨',color:'#ff9b43',glow:'#ffe0a3',emoji:'🎃'},
+ {name:'11월 보스 스킨',color:'#ffb45c',glow:'#ffe0ae',emoji:'🦃'},
+ {name:'12월 보스 스킨',color:'#ff6b75',glow:'#ffd4d8',emoji:'🎅'},
+ {name:'이터널샤크 스킨',color:'#45e5ff',glow:'#b9f6ff',emoji:'🦈'},
+ {name:'미스터리 괴물 스킨',color:'#b58cff',glow:'#e4d2ff',emoji:'👾'},
+ {name:'토끼보스 스킨',color:'#ffd45c',glow:'#fff0ae',emoji:'🐰👑'},
+ {name:'노란미어켓 스킨',color:'#ffd84d',glow:'#fff0a3',emoji:'🐾'},
+ {name:'행운스킨',color:'#8cff9b',glow:'#e2ffe6',emoji:'🍀'},
+ {name:'Happy New Year 보스 스킨',color:'#ffe45c',glow:'#fff3b0',emoji:'🎆'},
+ {name:'그림자 망령 스킨',color:'#4b376f',glow:'#b58cff',emoji:'👻'},
+ {name:'공허 골렘 스킨',color:'#463a86',glow:'#a99bff',emoji:'🗿'},
+ {name:'다크 드래곤 스킨',color:'#32104f',glow:'#c06bff',emoji:'🐉'},
+ {name:'암흑 군주 스킨',color:'#28133d',glow:'#d16bff',emoji:'👑🌑'},
+ {name:'빙결 눈사람 스킨',color:'#83dfff',glow:'#e3fbff',emoji:'⛄❄️'},
+ {name:'황금 벚꽃 괴물 스킨',color:'#d9a92f',glow:'#fff0a3',emoji:'🌸✨'},
+ {name:'폭주 로봇 스킨',color:'#b84d36',glow:'#ff9b75',emoji:'🤖⚡'}
+];
+var LIMITED_SHOP_ITEMS=[
+ {name:'1월 보스 스킨',weight:8},{name:'2월 보스 스킨',weight:8},
+ {name:'3월 보스 스킨',weight:8},{name:'4월 보스 스킨',weight:8},
+ {name:'5월 보스 스킨',weight:8},{name:'6월 보스 스킨',weight:8},
+ {name:'7월 보스 스킨',weight:8},{name:'8월 보스 스킨',weight:8},
+ {name:'9월 보스 스킨',weight:8},{name:'10월 보스 스킨',weight:8},
+ {name:'11월 보스 스킨',weight:5},{name:'12월 보스 스킨',weight:5},
+ {name:'이터널샤크 스킨',weight:4},{name:'미스터리 괴물 스킨',weight:3},
+ {name:'토끼보스 스킨',weight:2},{name:'노란미어켓 스킨',weight:0.5},
+ {name:'행운스킨',weight:0.4},{name:'Happy New Year 보스 스킨',weight:0.1},
+ {name:'그림자 망령 스킨',weight:0.5},{name:'공허 골렘 스킨',weight:0.5},
+ {name:'다크 드래곤 스킨',weight:0.5},{name:'암흑 군주 스킨',weight:0.5},
+ {name:'빙결 눈사람 스킨',weight:0.5},{name:'황금 벚꽃 괴물 스킨',weight:0.5},
+ {name:'폭주 로봇 스킨',weight:0.5}
+];
+var LIMITED_SHOP_PRICE=10;
+var LIMITED_SHOP_INTERVAL=5*60*1000;
+function isLimitedShopSkin(name){
+ return LIMITED_SHOP_ITEMS.some(function(item){return item.name===name;});
+}
+function getLimitedShopStock(){
+ var slot=Math.floor(Date.now()/LIMITED_SHOP_INTERVAL);
+ // 슬롯마다 같은 상품을 보여 주어 상점 화면을 다시 열어도 재고가 바뀌지 않습니다.
+ var seed=Math.abs(Math.sin(slot*12.9898+78.233))*43758.5453;
+ var totalWeight=LIMITED_SHOP_ITEMS.reduce(function(sum,item){return sum+item.weight;},0);
+ var roll=(seed-Math.floor(seed))*totalWeight,acc=0,chosen=LIMITED_SHOP_ITEMS[LIMITED_SHOP_ITEMS.length-1];
+ for(var i=0;i<LIMITED_SHOP_ITEMS.length;i++){
+  acc+=LIMITED_SHOP_ITEMS[i].weight;
+  if(roll<acc){chosen=LIMITED_SHOP_ITEMS[i];break;}
+ }
+ var skin=SKINS.filter(function(sk){return sk.name===chosen.name;})[0];
+ return {slot:slot,skin:skin,weight:chosen.weight/totalWeight*100,expiresAt:(slot+1)*LIMITED_SHOP_INTERVAL};
+}
+// 암시장: 매년 동일한 모든 플레이어에게 적용되는 무작위 7일 기간(KST)
+function blackMarketWindow(year){
+ var seed=(year*1664525+1013904223)>>>0;
+ var daysInYear=(Date.UTC(year+1,0,1)-Date.UTC(year,0,1))/86400000;
+ var startOffset=seed%(daysInYear-6); // 해당 연도 안에서 7일을 온전히 유지
+ var start=new Date(Date.UTC(year,0,1+startOffset)-9*60*60*1000);
+ var end=new Date(start.getTime()+7*86400000);
+ return {start:start,end:end};
+}
+function blackMarketState(now){
+ now=now||new Date();var kst=getKSTParts(now),year=Number(kst.year),w=blackMarketWindow(year);
+ if(now.getTime()<w.start.getTime())return {active:false,start:w.start,end:w.end};
+ if(now.getTime()<w.end.getTime())return {active:true,start:w.start,end:w.end};
+ var next=blackMarketWindow(year+1);return {active:false,start:next.start,end:next.end};
+}
+function formatKSTDate(d){return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'}).format(d);}
+function updateBlackMarketCountdown(){
+ var el=document.getElementById('blackMarketCountdown');if(!el)return;
+ var st=blackMarketState(new Date());
+ el.textContent=st.active?'🌑 암시장 진행 중! '+formatKSTDate(st.start)+' ~ '+formatKSTDate(new Date(st.end.getTime()-1))+' · 티켓 상점에서 입장':'🌑 다음 암시장: '+formatKSTDate(st.start)+' ~ '+formatKSTDate(new Date(st.end.getTime()-1))+' (매년 무작위 7일)';
+}
+function saveDarkData(){
+ darkCoins=Math.max(0,Math.floor(Number(darkCoins)||0));
+ safeSetItem(DARK_COIN_KEY,darkCoins);safeSetItem(DARK_OWNED_KEY,JSON.stringify(darkOwned));
+ safeSetItem(DARK_ACTIVE_KEY,JSON.stringify(darkActive));safeSetItem(DARK_AURA_KEY,darkAuraOwned?'1':'0');safeSetItem(DARK_AURA_LEVEL_KEY,darkAuraLevel);
+}
+function activeDarkMonster(){
+ var now=Date.now(),available=[];
+ for(var i=0;i<DARK_MONSTERS.length;i++){
+  var name=DARK_MONSTERS[i].name,until=Number(darkActive[name])||0;
+  if(until>now)available.push(DARK_MONSTERS[i]);
+ }
+ return available.length?available[Math.floor(Math.random()*available.length)]:null;
+}
+function blackMarketDailySlot(){var k=getKSTParts(new Date());return Number(k.year)*10000+Number(k.month)*100+Number(k.day);}
+function showBlackMarket(){
+ var old=overlay.innerHTML,st=blackMarketState(new Date());
+ if(!st.active){alert('암시장이 열리는 기간이 아닙니다.');return;}
+ function marketHtml(){
+  var html='<div style="width:min(94%,410px);background:#171126;border:1px solid #9466c9;border-radius:12px;padding:12px;margin:8px 0;text-align:left"><div style="text-align:center;color:#d5b3ff;font-weight:900;font-size:17px">🌑 암시장</div><div style="text-align:center;margin:7px;color:#fff">🪙 다크코인: <b>'+darkCoins+'</b>개</div><div style="font-size:12px;color:#c9b8e8;text-align:center">하얀 코인 5개 → 다크코인 1개</div><button id="exchangeDarkCoin" class="rewardBtn" type="button" '+(whiteCoins>=5?'':'disabled style="opacity:.45"')+'>⚪ 하얀 코인 5개로 다크코인 1개 구매</button>';
+  html+='<div style="font-weight:900;color:#d5b3ff;margin:12px 0 5px">✨ 다크 상품</div>';
+  html+='<button id="buyDarkSkin" class="rewardBtn" type="button" '+(darkCoins>=3&&!ownedSkins.includes('다크')?'':'disabled style="opacity:.45"')+'>🌑 다크 스킨 · 다크코인 3개</button>';
+  html+='<button id="buyVoidSkin" class="rewardBtn" type="button" '+(darkCoins>=5&&!ownedSkins.includes('공허')?'':'disabled style="opacity:.45"')+'>🌀 공허 스킨 · 다크코인 5개</button>';
+  var auraCost=[4,6,8][Math.min(2,darkAuraLevel)],auraLabel=darkAuraLevel===0?'다크 오라 구매':('다크 오라 '+darkAuraLevel+'단계 → '+(darkAuraLevel+1)+'단계 강화');
+  html+='<button id="buyDarkAura" class="rewardBtn" type="button" '+(darkAuraLevel>=3||darkCoins<auraCost?'disabled style="opacity:.45"':'')+'>💜 '+auraLabel+' · 다크코인 '+auraCost+'개 '+(darkAuraLevel>=3?'(최고 단계)':'')+'</button>';
+  var dailySlot=blackMarketDailySlot(),dailyPool=[{name:'암시장 보급 상자',emoji:'🎁',price:2},{name:'다크코인 보너스',emoji:'🪙',price:3},{name:'희귀 오라 파편',emoji:'💠',price:2},{name:'미스터리 스킨 상자',emoji:'🎭',price:3}],dailyPick=dailyPool[(dailySlot*7+Math.floor(dailySlot/3))%dailyPool.length];
+  html+='<div style="font-weight:900;color:#ffd45c;margin:12px 0 5px">🎲 오늘의 비밀 상품</div><div class="skinPreview">'+dailyPick.emoji+' '+dailyPick.name+' · 다크코인 '+dailyPick.price+'개</div><button id="buyDailySecret" class="rewardBtn" type="button" '+(darkCoins>=dailyPick.price&&safeGetItem('monthlyMonsterSecretBoughtV1')!==String(dailySlot)?'':'disabled style="opacity:.45"')+'>오늘의 상품 구매</button>';
+  html+='<div style="font-weight:900;color:#d5b3ff;margin:12px 0 5px">👾 암시장 한정 몬스터</div>';
+  DARK_MONSTERS.forEach(function(m){var until=Number(darkActive[m.name])||0,active=until>Date.now(),remaining=active?Math.ceil((until-Date.now())/3600000):0;html+='<div class="skinPreview" style="justify-content:space-between">'+m.emoji+' '+m.name+' · 다크코인 6개</div><button class="rewardBtn" data-dark-monster="'+m.name+'" type="button" '+(active?'disabled style="opacity:.45"':darkCoins>=6?'':'disabled style="opacity:.45"')+'>'+(active?'⏳ 출현 중 · 약 '+remaining+'시간 남음': '구매 · 🪙 6개')+'</button>';});
+  html+='<p style="font-size:11px;color:#b9a9d6">몬스터를 구매하면 구매 시점부터 24시간 동안 해당 몬스터가 게임에 출현하며, 도감에도 등록됩니다. 암시장은 7일 후 닫힙니다.</p></div>';
+  return html;
+ }
+ overlay.innerHTML='<h1>🌑 암시장</h1><p>연 1회, 무작위 7일 동안만 열리는 특별 상점!</p>'+marketHtml()+'<button id="closeBlackMarket" class="mainBtn" type="button">돌아가기</button>';
+ overlay.style.display='flex';overlay.scrollTop=0;
+ document.getElementById('closeBlackMarket').onclick=function(){restoreOverlay(old);};
+ document.getElementById('exchangeDarkCoin').onclick=function(){if(whiteCoins<5)return;whiteCoins-=5;darkCoins++;saveRewardData();saveDarkData();showBlackMarket();};
+ document.getElementById('buyDarkSkin').onclick=function(){if(darkCoins<3||ownedSkins.indexOf('다크')>=0)return;darkCoins-=3;ownedSkins.push('다크');equippedSkin='다크';saveRewardData();saveDarkData();showBlackMarket();};
+ document.getElementById('buyVoidSkin').onclick=function(){if(darkCoins<5||ownedSkins.indexOf('공허')>=0)return;darkCoins-=5;ownedSkins.push('공허');equippedSkin='공허';saveRewardData();saveDarkData();showBlackMarket();};
+ document.getElementById('buyDarkAura').onclick=function(){var costs=[4,6,8],cost=costs[Math.min(2,darkAuraLevel)];if(darkAuraLevel>=3||darkCoins<cost)return;darkCoins-=cost;darkAuraLevel++;darkAuraOwned=true;saveDarkData();showBlackMarket();};
+ var dailyButton=document.getElementById('buyDailySecret');if(dailyButton)dailyButton.onclick=function(){var slot=blackMarketDailySlot(),pool=[{price:2,kind:'supply'},{price:3,kind:'coins'},{price:2,kind:'aura'},{price:3,kind:'skin'}],pick=pool[(slot*7+Math.floor(slot/3))%pool.length];if(darkCoins<pick.price||safeGetItem('monthlyMonsterSecretBoughtV1')===String(slot))return;darkCoins-=pick.price;safeSetItem('monthlyMonsterSecretBoughtV1',String(slot));if(pick.kind==='supply'){whiteCoins+=8;saveRewardData();}else if(pick.kind==='coins'){darkCoins+=5;saveDarkData();}else if(pick.kind==='aura'){if(darkAuraLevel<3){darkAuraLevel++;darkAuraOwned=darkAuraLevel>0;saveDarkData();}else{whiteCoins+=8;saveRewardData();}}else{var candidates=SKINS.filter(function(sk){return sk.name!=='기본'&&sk.name!=='다크'&&sk.name!=='공허'&&!isLimitedShopSkin(sk.name)&&ownedSkins.indexOf(sk.name)<0;});if(candidates.length){var prize=candidates[Math.floor(Math.random()*candidates.length)];ownedSkins.push(prize.name);equippedSkin=prize.name;saveRewardData();}else{whiteCoins+=10;saveRewardData();}}saveDarkData();showBlackMarket();};
+ Array.prototype.forEach.call(overlay.querySelectorAll('[data-dark-monster]'),function(btn){btn.onclick=function(){var name=btn.getAttribute('data-dark-monster'),until=Number(darkActive[name])||0;if(darkCoins<6||until>Date.now()||!DARK_MONSTERS.some(function(m){return m.name===name;}))return;darkCoins-=6;if(darkOwned.indexOf(name)<0)darkOwned.push(name);darkActive[name]=Date.now()+86400000;var monster=DARK_MONSTERS.filter(function(m){return m.name===name;})[0];discoverMonster(monster);saveDarkData();showBlackMarket();};});
+}
+function formatLimitedShopTime(ms){
+ var total=Math.max(0,Math.ceil(ms/1000)),m=Math.floor(total/60),s=total%60;
+ return m+':'+String(s).padStart(2,'0');
+}
+var limitedShopTimer=null;
+function updateTicketCount(){
+ var el=document.getElementById('ticketCount');if(el)el.textContent='🎟️ 티켓 '+tickets+'개';
+ var b=document.getElementById('openRewards');if(b)b.textContent='🎟️ 티켓 '+tickets+'개 · 미션·스킨 룰렛';
+ var cb=document.getElementById('openChest');if(cb)cb.innerHTML='📦 상자'+(chestCount>0?' <span class="chest-badge">❗ '+chestCount+'</span>':'');
+}
+function seasonEventKey(){var k=getKSTParts(new Date());return k.year+'-'+currentSeason;}
+function seasonMissionGoal(st){var level=Math.max(0,Math.floor(Number(st&&st.missionIndex)||0));return Math.min(15,5+level*2);}
+function seasonEventProgress(){
+ var key=seasonEventKey();
+ if(!seasonEventState||seasonEventState.key!==key){
+  seasonEventState={key:key,count:0,claimed:false,missionIndex:0};
+ }else{
+  // 이전 버전의 1회 완료 저장 데이터도 다음 미션부터 이어집니다.
+  var oldCount=Math.max(0,Math.floor(Number(seasonEventState.count)||0));
+  var oldIndex=Math.max(0,Math.floor(Number(seasonEventState.missionIndex)||0));
+  if(seasonEventState.claimed&&oldIndex===0){oldIndex=1;oldCount=0;}
+  seasonEventState={
+   key:key,
+   count:Math.min(seasonMissionGoal({missionIndex:oldIndex}),oldCount),
+   claimed:false,
+   missionIndex:oldIndex
+  };
+ }
+ return seasonEventState;
+}
+function collectSeasonEventItem(){
+ var st=seasonEventProgress();
+ if(st.claimed)return;
+ st.count++;
+ var goal=seasonMissionGoal(st);
+ if(st.count>=goal){
+  st.count=0;
+  st.missionIndex++;
+  st.claimed=false;
+  whiteCoins+=5;
+  tickets+=1;
+  addPopup(W/2,110,'🍂 계절 미션 완료! 다음 미션이 열렸어요 · 하얀 코인 +5 · 티켓 +1',currentSeasonPickup.color);
+  saveRewardData();
+ }else{
+  addPopup(W/2,110,'🍂 계절 미션 '+st.count+'/'+goal,currentSeasonPickup.color);
+ }
+ safeSetItem(SEASON_EVENT_KEY,JSON.stringify(st));
+}
+function saveRewardData(){
+ tickets=Math.max(0,Math.floor(Number(tickets)||0));
+ whiteCoins=Math.max(0,Math.floor(Number(whiteCoins)||0));
+ safeSetItem(TICKET_KEY,tickets);safeSetItem(WHITE_COIN_KEY,whiteCoins);safeSetItem(SKIN_OWNED_KEY,JSON.stringify(ownedSkins));safeSetItem(CHEST_COINS_KEY,chestCoins);safeSetItem(CHEST_COUNT_KEY,chestCount);
+ safeSetItem(SKIN_EQUIPPED_KEY,equippedSkin);safeSetItem(MISSION_CLAIM_KEY,JSON.stringify(missionClaims));
+ safeSetItem(EFFECT_OWNED_KEY,sparkleOwned?'1':'0');safeSetItem(EFFECT_ON_KEY,sparkleOn?'1':'0');
+ safeSetItem(RUN_COUNT_KEY,completedRuns);updateTicketCount();updateChestBadge();
+}
+function addTickets(n,reason){
+ tickets+=n;saveRewardData();
+ if(typeof addPopup==='function'&&typeof W==='number'&&W>0)addPopup(W/2,90,'🎟️ 티켓 +'+n+'개 · '+reason,'#ffd34d');
+}
+// 개발자 이벤트는 전 세계 기기에서 같은 한국 표준시(KST)를 기준으로 진행합니다.
+function getKSTParts(date){
+ var parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(date);
+ var out={};parts.forEach(function(part){if(part.type!=='literal')out[part.type]=part.value;});
+ return out;
+}
+function updateDeveloperEvent(){
+ updateBlackMarketCountdown();
+ var now=new Date(),kst;
+ try{kst=getKSTParts(now);}catch(e){
+  // 일부 구형 모바일 브라우저에서 시간대 API가 실패해도 카운트다운이 멈추지 않도록 KST(+09:00)로 대체합니다.
+  var fallback=new Date(now.getTime()+9*60*60*1000);
+  var dayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  kst={year:String(fallback.getUTCFullYear()),month:String(fallback.getUTCMonth()+1).padStart(2,'0'),day:String(fallback.getUTCDate()).padStart(2,'0'),weekday:dayNames[fallback.getUTCDay()],hour:String(fallback.getUTCHours()).padStart(2,'0'),minute:String(fallback.getUTCMinutes()).padStart(2,'0'),second:String(fallback.getUTCSeconds()).padStart(2,'0')};
+ }
+ var hour=parseInt(kst.hour,10),minute=parseInt(kst.minute,10);
+ developerEventActive=(kst.weekday==='Sat'&&hour===20);
+ var status=document.getElementById('developerEventStatus');
+ if(status){status.textContent=developerEventActive?'🎉 개발자 이벤트 진행 중! 아이템·코인 대량 출현 중!':'🗓️ 개발자 이벤트: 매주 토요일 20:00~21:00 (한국시간)';status.style.color=developerEventActive?'#7dffb0':'#ffd34d';}
+ var banner=document.getElementById('developerEventBanner');
+ if(banner)banner.style.display=(developerEventActive&&running)?'block':'none';
+ // 이벤트 진행 중에는 종료까지, 그 외에는 다음 토요일 시작까지 실시간 카운트다운합니다.
+ var countdown=document.getElementById('developerEventCountdown');
+ if(countdown){
+  var weekdays={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
+  var todayIndex=weekdays[kst.weekday];
+  if(typeof todayIndex!=='number'||!Number.isFinite(+kst.year)||!Number.isFinite(+kst.month)||!Number.isFinite(+kst.day)){
+   countdown.textContent='⏳ 다음 이벤트까지 시간을 확인할 수 없습니다. 기기의 날짜와 시간을 확인해 주세요.';
+   todayIndex=now.getDay();kst.year=String(now.getFullYear());kst.month=String(now.getMonth()+1);kst.day=String(now.getDate());
+  }
+  var dayOffset=(6-todayIndex+7)%7;
+  var targetUtc;
+  if(developerEventActive){
+   targetUtc=Date.UTC(+kst.year,+kst.month-1,+kst.day,12,0,0); // 21:00 KST
+   countdown.textContent='⏳ 이벤트 종료까지 '+formatEventCountdown(Math.max(0,targetUtc-now.getTime()));
+  }else{
+   if(dayOffset===0&&(hour>20||(hour===20&&minute>=0)))dayOffset=7;
+   targetUtc=Date.UTC(+kst.year,+kst.month-1,+kst.day+dayOffset,11,0,0); // 20:00 KST
+   countdown.textContent='⏳ 다음 개발자 이벤트까지 '+formatEventCountdown(Math.max(0,targetUtc-now.getTime()));
+  }
+ }
+ // 20:50에 접속 중인 기기만 주간 1회 티켓을 받습니다.
+ if(kst.weekday==='Sat'&&hour===20&&minute===50){
+  var weekKey=kst.year+'-'+kst.month+'-'+kst.day;
+  var awardKey='monthlyMonsterDeveloperEventTicket_'+weekKey;
+  if(safeGetItem(awardKey)!=='1'){
+   safeSetItem(awardKey,'1');
+   addTickets(1,'개발자 이벤트 접속 보상');
+   var toast=document.getElementById('monsterToast');
+   if(toast){toast.textContent='🎟️ 개발자 이벤트 보상! 티켓 1개 지급!';toast.classList.remove('show');void toast.offsetWidth;toast.classList.add('show');}
+   if(typeof addPopup==='function'&&typeof W==='number'&&W>0)addPopup(W/2,130,'🎟️ 접속 보상 티켓 +1개','#ffd34d');
+  }
+ }
+ developerEventWasActive=developerEventActive;
+}
+function formatEventCountdown(ms){
+ var total=Math.floor(ms/1000),days=Math.floor(total/86400),hours=Math.floor((total%86400)/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;
+ var pad=function(n){return String(n).padStart(2,'0');};
+ return (days>0?days+'일 ':'')+pad(hours)+'시간 '+pad(minutes)+'분 '+pad(seconds)+'초';
+}
+
+var ULTIMATE_MISSION_KEY='monthlyMonsterUltimate3000V1';
+var ultimateMissionState={stage:0,best:0};
+try{ultimateMissionState=JSON.parse(safeGetItem(ULTIMATE_MISSION_KEY)||'null')||ultimateMissionState;}catch(e){}
+ultimateMissionState.stage=Math.max(0,Math.floor(Number(ultimateMissionState.stage)||0));
+ultimateMissionState.best=Math.max(0,Math.floor(Number(ultimateMissionState.best)||0));
+// 이전 버전에서 3,000점 미션 보상을 이미 받은 이용자는 2단계부터 이어갑니다.
+if(ultimateMissionState.claimed===true&&ultimateMissionState.stage===0){ultimateMissionState.stage=1;ultimateMissionState.best=0;}
+delete ultimateMissionState.claimed;
+function ultimateMissionGoal(){return 3000+(ultimateMissionState.stage*1000);}
+function updateUltimateMission(runScore){
+ var value=Math.max(0,Math.floor(Number(runScore)||0));
+ ultimateMissionState.best=Math.max(ultimateMissionState.best,value);
+ var completed=0;
+ while(value>=ultimateMissionGoal()){
+  var clearedGoal=ultimateMissionGoal();
+  ultimateMissionState.stage++;
+  completed++;
+  addTickets(5,'불멸의 도전자 '+clearedGoal.toLocaleString()+'점 미션 완료');
+ }
+ if(completed>0){
+  ultimateMissionState.best=0;
+  if(typeof addPopup==='function'&&typeof W==='number'&&W>0){
+   addPopup(W/2,135,'🏆 불멸의 도전자 다음 단계 해금! · '+ultimateMissionGoal().toLocaleString()+'점 도전','#ffd34d');
+  }
+ }
+ safeSetItem(ULTIMATE_MISSION_KEY,JSON.stringify(ultimateMissionState));
+}
+
+var DAILY_MISSION_KEY='monthlyMonsterDailyMissionStateV1';
+var DAILY_MISSION_POOL=[
+ {id:'score400',title:'첫 도전',desc:'한 판에서 400점 이상 달성',type:'score',goal:400},
+ {id:'score650',title:'점수 사냥꾼',desc:'한 판에서 650점 이상 달성',type:'score',goal:650},
+ {id:'score950',title:'고득점 도전자',desc:'한 판에서 950점 이상 달성',type:'score',goal:950},
+ {id:'score1200',title:'천 점 돌파',desc:'한 판에서 1200점 이상 달성',type:'score',goal:1200},
+ {id:'runs10',title:'몸풀기 완료',desc:'오늘 게임 10판 완료',type:'runs',goal:10},
+ {id:'runs20',title:'꾸준한 도전자',desc:'오늘 게임 20판 완료',type:'runs',goal:20},
+ {id:'runs30',title:'열정적인 도전자',desc:'오늘 게임 30판 완료',type:'runs',goal:30},
+ {id:'runs60',title:'불굴의 도전자',desc:'오늘 게임 60판 완료',type:'runs',goal:60},
+ {id:'runs100',title:'백전노장',desc:'오늘 게임 100판 완료',type:'runs',goal:100},
+ {id:'runs200',title:'전설의 플레이어',desc:'오늘 게임 200판 완료',type:'runs',goal:200},
+ {id:'runs300',title:'괴물급 플레이어',desc:'오늘 게임 300판 완료',type:'runs',goal:300}
+];
+function dailyMissionDateKey(){var k=getKSTParts(new Date());return k.year+'-'+k.month+'-'+k.day;}
+function chooseDailyMissionIds(exclude){
+ var pool=DAILY_MISSION_POOL.filter(function(m){return !exclude||exclude.indexOf(m.id)<0;}),chosen=[];
+ while(chosen.length<3&&pool.length){var index=Math.floor(Math.random()*pool.length);chosen.push(pool.splice(index,1)[0].id);}
+ return chosen;
+}
+var dailyMissionState=null;
+try{dailyMissionState=JSON.parse(safeGetItem(DAILY_MISSION_KEY)||'null');}catch(e){dailyMissionState=null;}
+function ensureDailyMissionState(){
+ var today=dailyMissionDateKey();
+ if(!dailyMissionState||dailyMissionState.date!==today){dailyMissionState={date:today,ids:chooseDailyMissionIds([]),rerolls:0,claimedIds:[],runsToday:0,bestScoreToday:0};}
+ var validMissionIds=DAILY_MISSION_POOL.map(function(m){return m.id;});
+ if(!Array.isArray(dailyMissionState.ids)||dailyMissionState.ids.length!==3||dailyMissionState.ids.some(function(id){return validMissionIds.indexOf(id)<0;})||new Set(dailyMissionState.ids).size!==3)dailyMissionState.ids=chooseDailyMissionIds([]);
+ if(!Array.isArray(dailyMissionState.claimedIds))dailyMissionState.claimedIds=[];
+ dailyMissionState.claimedIds=dailyMissionState.claimedIds.filter(function(id,index,arr){return validMissionIds.indexOf(id)>=0&&arr.indexOf(id)===index;});
+ dailyMissionState.rerolls=Number.isFinite(Number(dailyMissionState.rerolls))?Math.max(0,Math.min(1,Math.floor(Number(dailyMissionState.rerolls)))):0;
+ dailyMissionState.runsToday=Number.isFinite(Number(dailyMissionState.runsToday))?Math.max(0,Math.floor(Number(dailyMissionState.runsToday))):0;
+ dailyMissionState.bestScoreToday=Number.isFinite(Number(dailyMissionState.bestScoreToday))?Math.max(0,Math.floor(Number(dailyMissionState.bestScoreToday))):0;
+ safeSetItem(DAILY_MISSION_KEY,JSON.stringify(dailyMissionState));return dailyMissionState;
+}
+function getDailyMissionDefinition(id){for(var i=0;i<DAILY_MISSION_POOL.length;i++)if(DAILY_MISSION_POOL[i].id===id)return DAILY_MISSION_POOL[i];return DAILY_MISSION_POOL[0];}
+function getDailyMissionProgress(m){var state=ensureDailyMissionState();if(m.type==='score')return Math.min(m.goal,state.bestScoreToday);if(m.type==='runs')return Math.min(m.goal,state.runsToday);return Math.min(m.goal,discoveredMonsters.length);}
+function checkMissionRewards(finalScore){
+ var state=ensureDailyMissionState();state.bestScoreToday=Math.max(state.bestScoreToday,Math.max(0,Number(finalScore)||0));
+ (state.ids||[]).slice().forEach(function(id){var m=getDailyMissionDefinition(id);if(getDailyMissionProgress(m)>=m.goal&&state.claimedIds.indexOf(id)<0){state.claimedIds.push(id);addTickets(1,'일일 미션 완료');}});
+ // 현재 미션 3개를 모두 완료하면 다음 미션 3개로 자동 교체합니다.
+ if(state.ids.length===3&&state.ids.every(function(id){return state.claimedIds.indexOf(id)>=0;})){
+  var previousIds=state.ids.slice();
+  var nextIds=chooseDailyMissionIds(previousIds);
+  if(nextIds.length===3){state.ids=nextIds;state.claimedIds=[];state.batch=(Number(state.batch)||1)+1;}
+ }
+ safeSetItem(DAILY_MISSION_KEY,JSON.stringify(state));saveRewardData();
+}
+function renderRewardHub(){
+ var state=ensureDailyMissionState(),missions=state.ids.map(getDailyMissionDefinition);
+ var missionHtml=missions.map(function(m){
+  var progress=getDailyMissionProgress(m),claimed=state.claimedIds.indexOf(m.id)>=0,done=claimed||progress>=m.goal,unit=m.type==='score'?'점':m.type==='runs'?'판':'종';
+  return '<button class="missionBtn" type="button" data-mission="'+m.id+'"><b>'+m.title+' '+(claimed?'✅ 보상 수령':done?'🎉 달성!':'🔒 진행 중')+'</b><br>'+m.desc+'<br><span style="color:#9fb4d8">진행도: '+progress+'/'+m.goal+unit+' · '+(claimed?'티켓 지급 완료':done?'보상 확인 중':'완료하면 티켓 1개')+'</span></button>';
+ }).join('');
+ var skinHtml=SKINS.map(function(sk){var owned=sk.name==='기본'||ownedSkins.indexOf(sk.name)>=0;return '<button class="rewardBtn" data-skin="'+sk.name+'" '+(owned?'':'disabled style="opacity:.45"')+'>'+sk.emoji+' '+sk.name+(equippedSkin===sk.name?' ✓':'')+(owned?'':' 🔒')+'</button>';}).join('');
+ return '<div class="ticketBadge" style="text-align:center;font-size:17px">🎟️ 보유 티켓: '+tickets+'개</div>'+
+ '<div style="text-align:center;margin:10px"><button id="spinRoulette" class="mainBtn" type="button" '+(tickets>0?'':'disabled style="opacity:.45"')+'>🎰 티켓 1개로 스킨 룰렛 돌리기</button></div>'+
+ '<div style="margin:12px 0;padding:12px;border:2px solid #ff6b6b;border-radius:12px;background:rgba(110,30,45,.25);text-align:center">'+
+ '<div style="font-size:17px;font-weight:900;color:#ffb0b0">🔥 특별 연속 미션: 불멸의 도전자</div>'+
+ '<div style="margin:6px 0">현재 목표: 한 판에서 '+ultimateMissionGoal().toLocaleString()+'점 달성 · 보상 🎟️ 티켓 5개</div>'+
+ '<div style="font-size:13px;color:#d4def5">현재 진행도: '+Math.min(ultimateMissionGoal(),ultimateMissionState.best).toLocaleString()+'/'+ultimateMissionGoal().toLocaleString()+'점 · 완료 즉시 다음 단계로 자동 이동</div><div style="font-size:12px;color:#ffd98a;margin-top:5px">단계별 순차 진행 (1회 달성 시 다음 단계 오픈)</div></div>'+ 
+ '<div style="font-weight:900;color:#ffd34d;margin:10px 0 5px">🎯 오늘의 무작위 미션</div>'+
+ '<div style="text-align:center;margin:6px 0"><button id="rerollDailyMissions" class="subBtn" type="button" '+(state.rerolls>=1?'disabled style="opacity:.45"':'')+'>🔄 미션 바꾸기 ('+state.rerolls+'/1회 사용)</button></div>'+
+ missionHtml+'<div id="missionInfo" class="skinPreview">미션을 누르면 달성 조건을 확인할 수 있어요. 미션은 하루 1번만 바꿀 수 있어요.</div>'+
+ '<div style="font-weight:900;color:#79e6d4;margin:12px 0 5px">🍂 계절 미션</div><div class="skinPreview">미션 '+(seasonEventProgress().missionIndex+1)+' · '+seasonEventProgress().count+'/'+seasonMissionGoal(seasonEventProgress())+' 계절 아이템 수집<br>완료 보상: 하얀 코인 5개 + 티켓 1개<br>미션을 완료하면 다음 계절 미션이 자동으로 주어집니다.</div>'+
+ '<div style="font-weight:900;color:#f2f7ff;margin:12px 0 5px">⚪ 하얀 코인 상점</div><div class="ticketBadge" style="text-align:center;font-size:16px;color:#f4f7ff">⚪ 보유 하얀 코인: '+whiteCoins+'개</div><div style="font-size:12px;color:#b9c9e8;text-align:center;margin:5px">스킨 1개 구매: 하얀 코인 10개</div>'+SKINS.filter(function(sk){return sk.name!=='기본'&&sk.name!=='다크'&&sk.name!=='공허'&&!isLimitedShopSkin(sk.name)&&ownedSkins.indexOf(sk.name)<0;}).map(function(sk){return '<button class="rewardBtn" type="button" data-buy-skin="'+sk.name+'" '+(whiteCoins>=10?'':'disabled style="opacity:.45"')+'>'+sk.emoji+' '+sk.name+' · ⚪ 10개로 구매</button>';}).join('')+'<button id="openBlackMarket" class="rewardBtn" type="button" style="border-color:#9466c9;color:#e0c8ff">🌑 암시장 열기 · 일정 확인</button>'+
+  '<div style="font-weight:900;color:#ffd34d;margin:12px 0 5px">🎟️ 티켓 교환소</div><div class="skinPreview">티켓 1개 ↔ 하얀 코인 5개</div><button id="exchangeTicket" class="rewardBtn" type="button" '+(tickets>=1?'':'disabled style="opacity:.45"')+'>🎟️ 티켓 1개 → ⚪ 코인 5개</button><button id="exchangeWhiteCoin" class="rewardBtn" type="button" '+(whiteCoins>=5?'':'disabled style="opacity:.45"')+'>⚪ 하얀 코인 5개 → 🎟️ 티켓 1개</button>' +
+ '<div style="font-weight:900;color:#ffd34d;margin:12px 0 5px">✨ 특수 효과 상점</div><div class="skinPreview">반짝임 효과: 티켓 3개 · 구매 후 계속 사용 가능</div><button id="buySparkle" class="rewardBtn" type="button" '+(sparkleOwned?'disabled style="opacity:.45"':tickets>=3?'':'disabled style="opacity:.45"')+'>'+(sparkleOwned?'✅ 반짝임 효과 보유': '✨ 반짝임 효과 구매 · 🎟️ 3개')+'</button><button id="toggleSparkle" class="rewardBtn" type="button" '+(sparkleOwned?'':'disabled style="opacity:.45"')+'>'+(sparkleOn?'✨ 효과 켜짐 (눌러서 끄기)':'🌙 효과 꺼짐 (눌러서 켜기)')+'</button>' +
+ '<div style="font-weight:900;color:#ff9de2;margin:12px 0 5px">🌟 한정 스킨 상점</div>'+
+ (function(){var stock=getLimitedShopStock(),sk=stock.skin,owned=sk&&ownedSkins.indexOf(sk.name)>=0;return '<div class="skinPreview" data-limited-slot="'+stock.slot+'">5분마다 상품 1개 입고 · 남은 시간 <b id="limitedShopCountdown">'+formatLimitedShopTime(stock.expiresAt-Date.now())+'</b><br>현재 상품: '+(sk?sk.emoji+' '+sk.name:'상품 없음')+'<br>등장 확률: '+stock.weight.toFixed(2)+'% · 가격: 🎟️ '+LIMITED_SHOP_PRICE+'개</div><button id="buyLimitedSkin" class="rewardBtn" type="button" '+(!sk||owned||tickets<LIMITED_SHOP_PRICE?'disabled style="opacity:.45"':'')+'>'+(owned?'✅ 이미 보유한 스킨':(sk?sk.emoji+' '+sk.name+' 구매 · 🎟️ '+LIMITED_SHOP_PRICE+'개':'상품 없음'))+'</button>';})() +
+ '<div style="font-weight:900;color:#ffd34d;margin:12px 0 5px">👕 보유 스킨 · 장착하기</div>'+'<div class="skinPreview">현재 장착: '+(SKINS.filter(function(sk){return sk.name===equippedSkin;})[0]||SKINS[0]).emoji+' '+equippedSkin+'</div>'+skinHtml+
+ '<p style="font-size:11px;color:#9fb4d8">오늘 무작위 미션 3개가 선정됩니다. 미션 바꾸기는 하루 1회까지 가능하며, 미션 완료 시 티켓 1개를 받습니다. 다음 날 횟수와 미션이 초기화됩니다.</p>';
+}
+var rewardReturnHTML=null;
+function showRewardHub(){
+ // 룰렛 결과/스킨 장착으로 화면을 다시 그려도 최초 진입 화면을 보존합니다.
+ if(!document.getElementById('rewardPanel'))rewardReturnHTML=overlay.innerHTML;
+ var old=rewardReturnHTML||overlay.innerHTML;
+ overlay.innerHTML='<h1>🎟️ 티켓 & 스킨</h1><div id="rewardPanel" class="rewardPanel">'+renderRewardHub()+'</div><button id="closeRewards" class="mainBtn" type="button">돌아가기</button>';
+ overlay.style.display='flex';overlay.scrollTop=0;
+ var openBM=document.getElementById('openBlackMarket');if(openBM)openBM.onclick=showBlackMarket;
+  document.getElementById('closeRewards').onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}if(limitedShopTimer){clearInterval(limitedShopTimer);limitedShopTimer=null;}var target=rewardReturnHTML||old;rewardReturnHTML=null;restoreOverlay(target);};
+ Array.prototype.forEach.call(overlay.querySelectorAll('[data-mission]'),function(btn){btn.onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}var id=btn.getAttribute('data-mission'),m=getDailyMissionDefinition(id);var note=document.getElementById('missionInfo');if(note)note.textContent=m.desc+' (목표: '+m.goal+(m.type==='score'?'점':m.type==='runs'?'판':'종')+')';};});
+ var reroll=document.getElementById('rerollDailyMissions');
+ if(reroll)reroll.onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}var state=ensureDailyMissionState();if(state.rerolls>=1)return;var nextIds=chooseDailyMissionIds(state.ids.concat(state.claimedIds));if(nextIds.length<3)nextIds=chooseDailyMissionIds([]);state.ids=nextIds;state.rerolls++;safeSetItem(DAILY_MISSION_KEY,JSON.stringify(state));showRewardHub();};
+ var spin=document.getElementById('spinRoulette');
+ if(spin)spin.onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}
+  if(tickets<1)return;tickets--;saveRewardData();
+  var available=SKINS.filter(function(sk){return sk.name!=='기본'&&sk.name!=='다크'&&sk.name!=='공허'&&!isLimitedShopSkin(sk.name)&&ownedSkins.indexOf(sk.name)<0;});
+  if(!available.length){tickets++;saveRewardData();alert('모든 스킨을 이미 모았어요! 티켓은 돌려드렸습니다.');}
+  else{var prize=available[Math.floor(Math.random()*available.length)];ownedSkins.push(prize.name);equippedSkin=prize.name;saveRewardData();alert('🎉 '+prize.emoji+' '+prize.name+' 스킨 획득! 자동 장착됐어요.');}
+  showRewardHub();
+ };
+ Array.prototype.forEach.call(overlay.querySelectorAll('[data-skin]'),function(btn){btn.onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}var name=btn.getAttribute('data-skin');if(name==='기본'||ownedSkins.indexOf(name)>=0){equippedSkin=name;saveRewardData();showRewardHub();}else{btn.blur();}};});
+ Array.prototype.forEach.call(overlay.querySelectorAll('[data-buy-skin]'),function(btn){btn.onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}var name=btn.getAttribute('data-buy-skin');var skin=SKINS.filter(function(sk){return sk.name===name;})[0];if(!skin||name==='기본'||name==='다크'||name==='공허'||ownedSkins.indexOf(name)>=0||whiteCoins<10)return;whiteCoins-=10;ownedSkins.push(name);equippedSkin=name;saveRewardData();showRewardHub();};});
+ var ex=document.getElementById('exchangeTicket');if(ex)ex.onclick=function(){if(tickets<1){alert('티켓이 부족합니다.');return;}tickets--;whiteCoins+=5;saveRewardData();showRewardHub();}; var exc=document.getElementById('exchangeWhiteCoin');if(exc)exc.onclick=function(){if(whiteCoins<5){alert('하얀 코인이 부족합니다. 하얀 코인 5개가 필요합니다.');return;}whiteCoins-=5;tickets++;saveRewardData();showRewardHub();};
+ var bs=document.getElementById('buySparkle');if(bs)bs.onclick=function(){if(sparkleOwned||tickets<3)return;tickets-=3;sparkleOwned=true;sparkleOn=true;saveRewardData();showRewardHub();};
+ var ts=document.getElementById('toggleSparkle');if(ts)ts.onclick=function(){if(!sparkleOwned)return;sparkleOn=!sparkleOn;saveRewardData();showRewardHub();};
+ var bl=document.getElementById('buyLimitedSkin');if(bl)bl.onclick=function(){var stock=getLimitedShopStock(),sk=stock.skin;if(!sk||tickets<LIMITED_SHOP_PRICE||ownedSkins.indexOf(sk.name)>=0)return;tickets-=LIMITED_SHOP_PRICE;ownedSkins.push(sk.name);equippedSkin=sk.name;saveRewardData();showRewardHub();};
+ if(limitedShopTimer)clearInterval(limitedShopTimer);
+ limitedShopTimer=setInterval(function(){
+  var panel=document.getElementById('rewardPanel'),count=document.getElementById('limitedShopCountdown');
+  if(!panel){clearInterval(limitedShopTimer);limitedShopTimer=null;return;}
+  var stock=getLimitedShopStock(),stockBox=panel.querySelector('[data-limited-slot]');
+  if(stockBox&&Number(stockBox.getAttribute('data-limited-slot'))!==stock.slot){showRewardHub();return;}
+  if(count)count.textContent=formatLimitedShopTime(stock.expiresAt-Date.now());
+ },1000);
+}
+function bindRewardButton(){var b=document.getElementById('openRewards');if(b)b.onclick=showRewardHub;}
+
+function safeGetItem(k){
+ try{
+  var store=window.localStorage;
+  if(store) return store.getItem(k);
+ }catch(e){}
+ return Object.prototype.hasOwnProperty.call(memoryStorage,k)?memoryStorage[k]:null;
+}
+function safeSetItem(k,v){
+ memoryStorage[k]=String(v);
+ try{
+  var store=window.localStorage;
+  if(store) store.setItem(k,String(v));
+ }catch(e){}
+}
+
+function currentChestMonth(){var k=getKSTParts(new Date());return k.year+'-'+k.month;}
+function grantMonthlyChestIfNeeded(){
+ var month=currentChestMonth();
+ if(safeGetItem(CHEST_MONTH_KEY)!==month){
+  chestCount++;safeSetItem(CHEST_MONTH_KEY,month);safeSetItem(CHEST_COUNT_KEY,chestCount);
+ }
+}
+function updateChestBadge(){var b=document.getElementById('openChest');if(b)b.innerHTML='📦 상자'+(chestCount>0?' <span class="chest-badge">❗ '+chestCount+'</span>':'');}
+function showChestRoom(){
+ var old=document.getElementById('chestModal');if(old)old.remove();
+ var modal=document.createElement('div');modal.id='chestModal';modal.className='chest-modal';
+ modal.innerHTML='<div class="chest-room"><h2 style="margin:2px 0;color:#ffe18b">📦 보물 상자 보관실</h2><div style="font-size:13px;color:#bdcbe5">보유 상자: <b id="chestRoomCount" style="color:#ffe18b">'+chestCount+'개</b> · 티켓: '+tickets+'개 · 코인: '+chestCoins+'개</div><div class="chest-art">'+(chestCount>0?'🧰':'📦')+'</div><div style="font-size:12px;color:#aebfdf">상자를 열어 무작위 보상을 획득하세요!</div><div id="chestResult" class="chest-result">'+(chestCount>0?'상자를 열 준비가 되었어요.':'보유 상자가 없습니다.')+'</div><button id="openOneChest" class="chest-action" '+(chestCount>0?'':'disabled')+'>🎁 상자 1개 열기</button><button id="buyOneChest" class="chest-action" style="background:#9fe6c0;border-color:#73c99c" '+(tickets>=8?'':'disabled')+'>🎟️ 티켓 8개로 상자 구매</button><div style="font-size:11px;color:#9eafd0;line-height:1.6;margin:8px 0">매달 첫 접속 시 상자 1개 무료 지급<br>보상 확률: 코인 20개 50% · 티켓 1개 25% · 티켓 5개 10% · 미보유 괴물 5% · 티켓 7개 4.5% · 티켓 10개+코인 10개 0.1% · 꽝 5.4%</div><button id="closeChestRoom" class="chest-action" style="background:#344563;border-color:#667a9d;color:#fff">돌아가기</button></div>';
+ document.body.appendChild(modal);
+ var openBtn=modal.querySelector('#openOneChest'),buyBtn=modal.querySelector('#buyOneChest');
+ function refresh(){var c=modal.querySelector('#chestRoomCount');if(c)c.textContent=chestCount+'개';var a=modal.querySelector('#openOneChest');if(a)a.disabled=chestCount<1;var b=modal.querySelector('#buyOneChest');if(b)b.disabled=tickets<8;var info=modal.querySelector('.chest-room>div:nth-child(2)');if(info)info.innerHTML='보유 상자: <b id="chestRoomCount" style="color:#ffe18b">'+chestCount+'개</b> · 티켓: '+tickets+'개 · 코인: '+chestCoins+'개';updateChestBadge();updateTicketCount();}
+ openBtn.onclick=function(){
+  if(chestCount<1)return;chestCount--;var roll=Math.floor(Math.random()*1000),msg='';
+  if(roll<500){chestCoins+=20;msg='🪙 코인 20개 획득!';}
+  else if(roll<750){tickets+=1;msg='🎟️ 티켓 1개 획득!';}
+  else if(roll<850){tickets+=5;msg='🎟️ 티켓 5개 획득!';}
+  else if(roll<900){var missing=MONSTER_CATALOG.filter(function(m){return discoveredMonsters.indexOf(m.name)<0;});if(missing.length){var found=missing[Math.floor(Math.random()*missing.length)];discoveredMonsters.push(found.name);safeSetItem(BESTIARY_KEY,JSON.stringify(discoveredMonsters));msg='📖 '+found.emoji+' '+found.name+' 도감 등록!';updateBestiaryButton();}else{chestCoins+=20;msg='📖 모든 괴물을 발견했어요! 대신 코인 20개 획득!';}}
+  else if(roll<945){tickets+=7;msg='🎟️ 티켓 7개 획득!';}
+  else if(roll===945){tickets+=10;chestCoins+=10;msg='🌟 대박! 티켓 10개와 코인 10개 획득!';}
+  else{msg='💨 꽝! 다음 상자를 노려보세요.';}
+  saveRewardData();var result=modal.querySelector('#chestResult');if(result)result.textContent=msg;modal.querySelector('.chest-art').textContent='📭';refresh();
+ };
+ buyBtn.onclick=function(){if(tickets<8)return;tickets-=8;chestCount++;saveRewardData();var result=modal.querySelector('#chestResult');if(result)result.textContent='📦 상자 1개를 구매했어요!';modal.querySelector('.chest-art').textContent='🧰';refresh();};
+ modal.querySelector('#closeChestRoom').onclick=function(){modal.remove();};
+ modal.addEventListener('click',function(e){if(e.target===modal)modal.remove();});
+}
+function bindChestButton(){var b=document.getElementById('openChest');if(b)b.onclick=showChestRoom;updateChestBadge();}
+// 닉네임 저장소를 준비한 뒤 값을 불러와 초기화합니다.
+try{nicknameEl.value=safeGetItem('obstaclePlayerNickname')||'';}catch(e){nicknameEl.value='';}
+bindNicknameInput(nicknameEl);
+grantMonthlyChestIfNeeded();bindRewardButton();bindChestButton();updateTicketCount();
+
+var audioCtx=null;
+var SOUND_KEY='monthlyMonsterSoundEnabledV1';
+var soundEnabled=safeGetItem(SOUND_KEY)!=='0';
+soundBtn.textContent=soundEnabled?'🔊 효과음 ON':'🔇 효과음 OFF';
+
+function initAudio(){
+ try{
+  if(!audioCtx){
+   var AC=window.AudioContext||window.webkitAudioContext;
+   if(AC) audioCtx=new AC();
+  }
+  if(audioCtx && audioCtx.state==='suspended'){
+   audioCtx.resume();
+  }
+ }catch(e){}
+}
+
+function playTone(freq,type,duration,vol,slideTo,delay){
+ if(!soundEnabled) return;
+ vol=vol||0.12;
+ delay=delay||0;
+ try{
+  initAudio();
+  if(!audioCtx) return;
+
+  var now=audioCtx.currentTime+delay;
+  var osc=audioCtx.createOscillator();
+  var gain=audioCtx.createGain();
+
+  osc.type=type;
+  osc.frequency.setValueAtTime(freq,now);
+  if(slideTo){
+   osc.frequency.exponentialRampToValueAtTime(slideTo,now+duration);
+  }
+
+  gain.gain.setValueAtTime(vol,now);
+  gain.gain.exponentialRampToValueAtTime(0.001,now+duration);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start(now);
+  osc.stop(now+duration);
+ }catch(e){}
+}
+
+// 충돌 순간 게임 영역 자체를 짧게 흔들어 정지 직전에도 타격감을 보여줍니다.
+function showImpactHit(){
+ var box=document.getElementById('gameBox');
+ if(!box)return;
+ box.classList.remove('impact-hit');
+ void box.offsetWidth;
+ box.classList.add('impact-hit');
+ setTimeout(function(){box.classList.remove('impact-hit');},360);
+}
+
+// 모바일 진동 피드백: 기기/브라우저가 지원하지 않으면 조용히 건너뜁니다.
+function haptic(pattern){
+ try{
+  if(typeof navigator!=='undefined' && typeof navigator.vibrate==='function'){
+   navigator.vibrate(pattern);
+  }
+ }catch(e){}
+}
+
+var SFX={
+ move:function(){ playTone(260,'sine',0.06,0.08,380); },
+ coin:function(pitchBoost){
+  pitchBoost=pitchBoost||0;
+  var base=880+Math.min(pitchBoost*25,450);
+  playTone(base,'sine',0.08,0.11,base*1.45,0);
+  playTone(base*1.45,'sine',0.1,0.08,base*1.9,0.04);
+ },
+ nearMiss:function(){
+  playTone(580,'triangle',0.14,0.15,1280,0);
+  playTone(920,'sine',0.16,0.12,1840,0.04);
+ },
+ criticalDodge:function(){
+  playTone(420,'sawtooth',0.16,0.13,1400,0);
+  playTone(840,'sine',0.22,0.14,1960,0.05);
+ },
+ shield:function(){
+  playTone(440,'triangle',0.12,0.12,660,0);
+  playTone(660,'triangle',0.18,0.12,990,0.08);
+ },
+ magnet:function(){
+  playTone(360,'sine',0.15,0.12,720,0);
+  playTone(540,'triangle',0.18,0.12,1080,0.07);
+ },
+ speedBoost:function(){
+  playTone(300,'sawtooth',0.1,0.11,600,0);
+  playTone(500,'sawtooth',0.12,0.11,1000,0.06);
+  playTone(800,'sine',0.18,0.12,1600,0.12);
+ },
+ fever:function(){
+  playTone(330,'sawtooth',0.12,0.1,660,0);
+  playTone(440,'sawtooth',0.14,0.1,880,0.07);
+  playTone(660,'sawtooth',0.22,0.11,1320,0.14);
+ },
+ warn:function(){
+  playTone(190,'square',0.09,0.08,150,0);
+  playTone(230,'square',0.09,0.08,180,0.13);
+ },
+ laserFire:function(){
+  playTone(980,'sawtooth',0.18,0.14,140,0);
+ },
+ smash:function(){
+  playTone(160,'sawtooth',0.16,0.15,45,0);
+ },
+ crash:function(){
+  playTone(140,'sawtooth',0.35,0.2,32,0);
+  playTone(95,'square',0.38,0.16,28,0.04);
+ },
+ stageUp:function(){
+  playTone(523,'triangle',0.1,0.1,null,0);
+  playTone(659,'triangle',0.1,0.1,null,0.08);
+  playTone(784,'triangle',0.18,0.12,null,0.16);
+ }
+};
+
+soundBtn.addEventListener('click',function(){
+ soundEnabled=!soundEnabled;
+ safeSetItem(SOUND_KEY,soundEnabled?'1':'0');
+ soundBtn.textContent=soundEnabled?'🔊 효과음 ON':'🔇 효과음 OFF';
+ if(soundEnabled) SFX.move();
+});
+
+var PERSONAL_RECORD_KEY='monthlyMonsterPersonalRecordV1';
+
+function loadRanks(){
+ // 개인 기록 전용 키를 우선 사용합니다. 예전 온라인 TOP 목록을 개인 최고 기록으로 오인하지 않습니다.
+ try{
+  var raw=safeGetItem(PERSONAL_RECORD_KEY);
+  var record=raw?JSON.parse(raw):null;
+  if(record&&Number.isFinite(Number(record.score))&&Number(record.score)>=0){
+   return [{score:Math.floor(Number(record.score)),nickname:cleanNickname(record.nickname)||'플레이어',date:String(record.date||'기록').slice(0,32)}];
+  }
+  // 구버전에서 별도로 저장하던 개인 최고 점수만 안전하게 가져옵니다.
+  var oldBest=Number(safeGetItem('obstacleHardBest'));
+  if(Number.isFinite(oldBest)&&oldBest>0){
+   var migrated={score:Math.floor(oldBest),nickname:cleanNickname(safeGetItem('obstaclePlayerNickname'))||'플레이어',date:'이전 개인 기록'};
+   safeSetItem(PERSONAL_RECORD_KEY,JSON.stringify(migrated));
+   return [migrated];
+  }
+  // 이전 저장 형식에서 현재 플레이어 닉네임과 일치하는 항목만 개인 기록으로 인정합니다.
+  var legacy=JSON.parse(safeGetItem('obstacleMasterTop5')||'[]');
+  var savedName=cleanNickname(safeGetItem('obstaclePlayerNickname'));
+  if(Array.isArray(legacy)&&savedName){
+   var own=legacy.filter(function(x){return x&&cleanNickname(x.nickname)===savedName&&Number.isFinite(Number(x.score))&&Number(x.score)>=0;}).sort(function(a,b){return Number(b.score)-Number(a.score);})[0];
+   if(own){var migratedOwn={score:Math.floor(Number(own.score)),nickname:savedName,date:String(own.date||'이전 개인 기록').slice(0,32)};safeSetItem(PERSONAL_RECORD_KEY,JSON.stringify(migratedOwn));return [migratedOwn];}
+  }
+  return [];
+ }catch(e){return [];}
+}
+
+function saveRank(newScore,nickname){
+ newScore=Math.max(0,Math.floor(Number(newScore)||0));
+ var previous=loadRanks()[0]||null;
+ var bestScore=previous?previous.score:0;
+ var isNew=newScore>bestScore;
+ if(isNew){
+  var now=new Date();
+  var dateStr=(now.getMonth()+1)+'/'+now.getDate()+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  previous={score:newScore,nickname:cleanNickname(nickname)||'플레이어',date:dateStr,isNew:true};
+  safeSetItem(PERSONAL_RECORD_KEY,JSON.stringify({score:previous.score,nickname:previous.nickname,date:previous.date}));
+ }
+ return previous?[{score:previous.score,nickname:previous.nickname||'플레이어',date:previous.date||'기록',isNew:isNew}]:[];
+}
+
+var rankSwipeMode='personal';
+function renderGlobalTop10HTML(){
+ var rows='';for(var i=1;i<=10;i++)rows+='<div class="global-rank-row"><b>#'+i+'　기록 수신 대기</b><span>온라인 연결 필요</span></div>';
+ return '<div class="rankTitle">🌍 전 세계 TOP 10</div>'+rows+'<div style="font-size:10px;color:#9fb4d8;text-align:center;margin-top:6px">전 세계 기록 서버가 연결되면 실제 순위가 표시됩니다.</div>';
+}
+function renderRankHTML(list){
+ if(rankSwipeMode==='global')return renderGlobalTop10HTML();
+ if(!list || !list.length){
+  return '<div class="rankTitle">🏆 내 개인 최고 기록</div><div style="font-size:12px;color:#8e9ec2;text-align:center">아직 기록이 없습니다. 첫 기록을 만들어 보세요!</div>';
+ }
+ var item=list[0];
+ return '<div class="rankTitle">🏆 내 개인 최고 기록</div>'+ 
+  '<div class="rankRow '+(item.isNew?'highlight':'')+'"><span><b>'+Number(item.score).toLocaleString()+'점</b>'+(item.isNew?' ✨ 신기록!':'')+'</span>'+ 
+  '<span class="rankDate">'+String(item.date||'').replace(/[&<>\"']/g,'')+'</span></div>';
+}
+function refreshPersonalRecordUI(){
+ var saved=loadRanks();
+ var top=saved.length?saved[0].score:0;
+ if(bestEl)bestEl.textContent=top.toLocaleString();
+ if(startRankEl)startRankEl.innerHTML=renderRankHTML(saved);
+}
+
+(function bindRankSwipe(){
+ if(!startRankEl)return;var x0=null,y0=null;
+ startRankEl.addEventListener('pointerdown',function(e){x0=e.clientX;y0=e.clientY;});
+ startRankEl.addEventListener('pointerup',function(e){if(x0===null)return;var dx=e.clientX-x0,dy=e.clientY-y0;x0=null;y0=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){rankSwipeMode=dx<0?'global':'personal';refreshPersonalRecordUI();}});
+ startRankEl.addEventListener('pointercancel',function(){x0=null;y0=null;});
+})();
+
+var ranks=loadRanks();
+var best=ranks.length>0?ranks[0].score:0;
+refreshPersonalRecordUI();
+updateBestiaryButton();
+
+var THEMES=[
+ {name:'LV.1 NEON', bg:'#17233a', line:'#53617c66', border:'#56617a', accent:'#ffcf4a'},
+ {name:'LV.2 EMERALD', bg:'#112926', line:'#3b7a6e66', border:'#3dd6a3', accent:'#3dd6a3'},
+ {name:'LV.3 CRIMSON', bg:'#2b1422', line:'#7c436066', border:'#ff5c8a', accent:'#ff5c8a'},
+ {name:'LV.4 CYBER', bg:'#1b1536', line:'#5e4b9c66', border:'#a875ff', accent:'#b66cff'},
+ {name:'LV.5 SOLAR', bg:'#2b1e10', line:'#8a623666', border:'#ff9f43', accent:'#ff9f43'},
+ {name:'LV.6 ABYSS', bg:'#240d14', line:'#8f2d4666', border:'#ff3860', accent:'#ff3860'}
+];
+
+var W=0,H=0,dpr=1;
+var running=false,dead=false,last=0,rafId=0;
+var elapsed=0,score=0,bonusScore=0,combo=0,spawn=0;
+var obstacles=[],items=[],popups=[],particles=[],trails=[];
+var glitchEffectTimer=0;
+var laserEvent=null;
+var sharkWarningTimer=0;
+var bossWarningTimer=0;
+var holidayBossSpawned=false;
+var marketBossSpawned=false;
+
+var lane=1,playerX=0,targetX=0;
+var safeLane=1;
+var nextWideScore=50,pendingWide=null;
+var globalCooldown=0;
+// 억까 패턴 자동 구제 쿨다운
+var antiUnfairCooldown=0;
+var shakeTime=0;
+var flashAlpha=0;
+var flashColor='#ffffff';
+
+var hasShield=false;
+var magnetTimer=0;
+var speedBoostTimer=0;
+var slowMoTimer=0;
+var feverGauge=0;
+var feverTimer=0;
+var currentThemeIdx=0;
+var hellModeAnnounced=false;
+var difficultyMilestoneIndex=0;
+
+var nextLaserScore=75;
+var lastStartTime=0;
+var laserCooldown=0;
+
+function resize(){
+ var r=canvas.getBoundingClientRect();
+ dpr=Math.min(window.devicePixelRatio||1,2);
+
+ W=r.width||360;
+ H=r.height||600;
+
+ canvas.width=Math.round(W*dpr);
+ canvas.height=Math.round(H*dpr);
+
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+
+ targetX=laneCenter(lane);
+ if(!playerX)playerX=targetX;
+}
+
+function laneCenter(i){
+ return W*(i+0.5)/3;
+}
+
+window.addEventListener('resize',resize);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){updateDeveloperEvent();if(running){last=performance.now();if(!rafId)rafId=requestAnimationFrame(loop);}}});
+resize();
+
+function applyTheme(idx){
+ var th=THEMES[idx%THEMES.length];
+ stageBadge.textContent=score>=1000?('🔥 HELL '+th.name):th.name;
+ stageBadge.style.color=score>=1000?'#ff4d6d':th.accent;
+ gameBox.style.borderColor=score>=1000?'#ff4d6d':th.border;
+}
+
+function reset(){
+ reviveUsed=false;revivePromptActive=false;
+ if(rafId) cancelAnimationFrame(rafId);
+ rafId=0;
+ elapsed=0;
+ score=0;
+ bonusScore=0;
+ combo=0;
+ spawn=0;
+ obstacles=[];
+ items=[];
+ popups=[];
+ particles=[];
+ trails=[];
+ glitchEffectTimer=0;gameBox.classList.remove('glitch-active');
+ laserEvent=null;
+ sharkWarningTimer=0;
+ bossWarningTimer=0;
+ holidayBossSpawned=false;
+ marketBossSpawned=false;
+ lane=1;
+ safeLane=1;
+ resize();
+ playerX=laneCenter(1);
+ targetX=playerX;
+ dead=false;
+ nextWideScore=50;
+ pendingWide=null;
+ globalCooldown=0;
+ antiUnfairCooldown=0;
+ shakeTime=0;
+ flashAlpha=0;
+ laserCooldown=0;
+
+ hasShield=false;
+ magnetTimer=0;
+ speedBoostTimer=0;
+ slowMoTimer=0;
+ feverGauge=0;
+ feverTimer=0;
+ currentThemeIdx=0;
+ hellModeAnnounced=false;
+ difficultyMilestoneIndex=0;
+ nextLaserScore=75;
+ applyTheme(0);
+
+ scoreEl.textContent='0';
+}
+
+function start(){
+ stopHeldButtons();
+ // 닉네임은 게임 시작의 필수 조건입니다. 공백이나 기호 제거 후 빈 값이면 시작하지 않습니다.
+ if(running) return;
+ var typedName=cleanNickname(nicknameEl && nicknameEl.value) || cleanNickname(safeGetItem('obstaclePlayerNickname')) || '플레이어';
+ if(nicknameEl){nicknameEl.setCustomValidity('');nicknameEl.blur();}
+ currentNickname=typedName;
+ if(nicknameEl)nicknameEl.blur();
+ var nicknameDisplay=document.getElementById('nicknameDisplay');
+ if(nicknameDisplay)nicknameDisplay.textContent=currentNickname;
+ safeSetItem('obstaclePlayerNickname',currentNickname);
+ var now=performance.now();
+ if(now-lastStartTime<350) return;
+ lastStartTime=now;
+ ticketAwardedThisRun=false;
+ runDiscoverySnapshot=discoveredMonsters.slice();
+ initAudio();
+ reset();
+ running=true;
+ document.body.classList.add('playing');
+ var controlsEl=document.getElementById('controls');if(controlsEl)controlsEl.style.display='';
+ overlay.style.display='none';
+ last=performance.now();
+ draw();
+ rafId=requestAnimationFrame(loop);
+
+}
+
+window.__startGame=start;
+
+function bindStartButtons(){
+ var sBtn=document.getElementById('start');
+ var aBtn=document.getElementById('again');
+ [sBtn,aBtn].forEach(function(btn){
+  if(!btn) return;
+  btn.onclick=function(e){
+   if(e){e.preventDefault();e.stopPropagation();}
+   start();
+  };
+ });
+}
+bindStartButtons();
+(function(){
+ var edit=document.getElementById('editNickname'),input=document.getElementById('nickname'),display=document.getElementById('nicknameDisplay');
+ if(input){var saved=cleanNickname(safeGetItem('obstaclePlayerNickname'))||'플레이어';input.value=saved;input.hidden=true;input.style.display='';currentNickname=saved;if(display)display.textContent=saved;bindNicknameInput(input);}
+ var infoBtn=document.getElementById('dataInfoBtn'),infoText=document.getElementById('dataInfoText');
+ if(infoBtn&&infoText){infoText.hidden=true;infoText.style.display='none';infoBtn.setAttribute('aria-expanded','false');infoBtn.textContent='데이터 안내 ▾';infoBtn.onclick=function(){var opening=infoText.hidden;infoText.hidden=!opening;infoText.style.display=opening?'block':'none';infoBtn.setAttribute('aria-expanded',opening?'true':'false');infoBtn.textContent=opening?'데이터 안내 ▴':'데이터 안내 ▾';};}
+ if(edit&&input)edit.onclick=function(){
+  var showing=!input.hidden;
+  input.hidden=showing;
+  if(display)display.style.display=showing?'inline':'none';
+  edit.textContent=showing?'✏️':'완료';
+  if(!showing){input.value=currentNickname;input.focus();}
+  else{var nm=cleanNickname(input.value)||'플레이어';currentNickname=nm;safeSetItem('obstaclePlayerNickname',nm);if(display)display.textContent=nm;}
+ };
+})();
+
+// 동적 화면 전환 뒤 버튼의 개별 클릭 연결이 빠진 경우를 위한 메뉴 버튼 위임 처리
+if(!overlay.__menuFallbackBound){
+ overlay.__menuFallbackBound=true;
+ overlay.addEventListener('click',function(e){
+  var target=e.target;
+  while(target&&target!==overlay&&target.tagName!=='BUTTON')target=target.parentNode;
+  if(!target||target===overlay||target.onclick)return;
+  if(target.id==='start'||target.id==='again')start();
+  else if(target.id==='openBestiary')showBestiary();
+  else if(target.id==='openRewards')showRewardHub();
+  else if(target.id==='openHowTo')showHowTo();
+  else if(target.id==='openNews')showNews();
+  else if(target.id==='openEvents')showNewEvents();
+ });
+}
+
+function end(){
+ if(!running) return;
+ if(!reviveUsed&&tickets>=5&&!revivePromptActive){
+  revivePromptActive=true;running=false;var controlsPrompt=document.getElementById('controls');if(controlsPrompt)controlsPrompt.style.display='';document.body.classList.remove('playing');if(rafId)cancelAnimationFrame(rafId);rafId=0;
+  overlay.innerHTML='<h1>💫 부활 기회!</h1><p>티켓 5개를 사용해 이번 판에서 한 번 부활할까요?</p><p>부활하면 잠시 보호막이 적용됩니다.</p><button id="useRevive" class="mainBtn" type="button">🎟️ 티켓 5개로 부활</button><button id="skipRevive" class="subBtn" type="button">부활하지 않고 게임 종료</button>';overlay.style.display='flex';
+  document.getElementById('useRevive').onclick=function(){
+   if(tickets<5){
+    revivePromptActive=false;
+    overlay.innerHTML='<h1>🎟️ 티켓이 부족합니다!</h1><p>부활하려면 티켓 5개가 필요합니다.</p><p>현재 티켓: '+tickets+'개</p><button id="closeReviveNotice" class="mainBtn" type="button">확인</button>';
+    document.getElementById('closeReviveNotice').onclick=function(){finishGameOver();};
+    return;
+   }
+   // 부활 처리: 티켓 차감 후 위험 요소를 초기화하고 게임 루프를 확실히 재시작합니다.
+   tickets-=5;
+   reviveUsed=true;
+   revivePromptActive=false;
+   saveRewardData();
+   obstacles=[];
+   items=items.filter(function(it){return it.y<H*0.45;});
+   laserEvent=null;
+   laserCooldown=0.8;
+   hasShield=true;
+   feverTimer=2.0;
+   dead=false;
+   running=true;
+   document.body.classList.add('playing');
+   var controlsEl=document.getElementById('controls');if(controlsEl)controlsEl.style.display='';
+   overlay.style.display='none';
+   if(rafId)cancelAnimationFrame(rafId);
+   rafId=0;
+   last=performance.now();
+   draw();
+   rafId=requestAnimationFrame(loop);
+   try{addPopup(playerX,py-55,'💫 부활 성공!','#ff8ee8');}catch(e){}
+  };
+  document.getElementById('skipRevive').onclick=function(){revivePromptActive=false;finishGameOver();};return;
+ }
+ finishGameOver();
+}
+function finishGameOver(){
+ stopHeldButtons();
+ // 특별 미션은 도감 완성 보너스 등 추가 점수가 붙기 전, 실제 한 판 점수만 인정합니다.
+ updateUltimateMission(score);
+ // 도감을 처음 완성한 플레이에 한해 보너스 점수와 칭호를 지급합니다.
+ var collectionRewardEarned=false;
+ if(discoveredMonsters.length>=MONSTER_CATALOG.length && safeGetItem(BESTIARY_REWARD_KEY)!=='1'){
+  score+=5000;
+  collectionRewardEarned=true;
+  safeSetItem(BESTIARY_REWARD_KEY,'1');
+  scoreEl.textContent=score.toLocaleString();
+ }
+ running=false;
+ glitchEffectTimer=0;gameBox.classList.remove('glitch-active');
+ document.body.classList.remove('playing');var controlsEnd=document.getElementById('controls');if(controlsEnd)controlsEnd.style.display='';
+ dead=true;
+ completedRuns++;var dailyStateForRun=ensureDailyMissionState();dailyStateForRun.runsToday++;safeSetItem(DAILY_MISSION_KEY,JSON.stringify(dailyStateForRun));saveRewardData();checkMissionRewards(score);
+ if(rafId) cancelAnimationFrame(rafId);
+ rafId=0;
+ SFX.crash();
+
+ var updatedRanks=saveRank(score,currentNickname);
+ refreshPersonalRecordUI();
+ best=updatedRanks.length?updatedRanks[0].score:0;
+ if(bestEl)bestEl.textContent=best.toLocaleString();
+ refreshPersonalRecordUI();
+ var isRecord=updatedRanks.length>0 && updatedRanks[0].score===score && updatedRanks[0].isNew;
+
+ overlay.innerHTML=
+ '<h1>'+(isRecord?'🎉 신기록 달성!':'게임 종료!')+'</h1>'+
+ '<p>'+currentNickname+'님의 최종 점수 <b style="font-size:18px;color:#ffd34d">'+score.toLocaleString()+'점</b></p>'+
+ (collectionRewardEarned?'<div style="margin:8px auto;padding:10px;border:2px solid #ffd34d;border-radius:12px;background:#44351b;color:#ffe28a;font-weight:900">🏆 도감 완성 보상 획득!<br>+5,000점 · 황금 수집가 칭호</div>':'')+
+ '<label for="nickname" style="font-size:13px;font-weight:800;margin-top:8px">다음 플레이 닉네임</label>'+
+ '<input id="nickname" type="text" maxlength="12" autocomplete="nickname" value="'+cleanNickname(currentNickname)+'" placeholder="닉네임을 입력하세요" style="width:min(88%,310px);padding:11px 12px;border:2px solid #637395;border-radius:10px;background:#162038;color:#fff;font-size:16px;text-align:center;margin:6px 0 2px">'+
+ '<div class="rankBox">'+renderRankHTML(updatedRanks)+'</div>'+
+ 
+ '<button id="again" class="mainBtn" type="button">다시 도전</button>'+
+ '<button id="openFusion" class="subBtn" type="button">🧬 몬스터 합성'+(fusionBecameReadyThisRun()?'<span class="fusion-ready-badge">합성 가능!</span>':'')+'</button>'+
+ '<button id="openBestiary" class="subBtn" type="button">📖 괴물 도감 보기</button>'+
+ ''+
+ '<button id="openRewards" class="subBtn" type="button">🎟️ 티켓·미션·스킨 룰렛</button>'+
+ '<button id="openHowTo" class="subBtn" type="button">❔ 게임 방법</button>'+
+ '<button id="openNews" class="subBtn" type="button">📢 소식</button>'+
+ '<button id="openEvents" class="subBtn" type="button">🎉 새로운 이벤트</button>';
+
+ overlay.style.display='flex';
+ nicknameEl=document.getElementById('nickname');
+ bindNicknameInput(nicknameEl);
+ bindStartButtons();
+ bindBestiaryButton();bindFusionButton();
+  bindHowToButton();
+ bindRewardButton();bindEventsButton();bindChestButton();updateTicketCount();
+ 
+ updateBestiaryButton();
+}
+
+function spawnParticles(x,y,color,count){
+ count=count||12;
+ for(var i=0;i<count;i++){
+  var ang=Math.random()*Math.PI*2;
+  var spd=60+Math.random()*190;
+  particles.push({
+   x:x,y:y,
+   vx:Math.cos(ang)*spd,
+   vy:Math.sin(ang)*spd,
+   life:0.35+Math.random()*0.25,
+   maxLife:0.6,
+   color:color,
+   size:3+Math.random()*4
+  });
+ }
+}
+
+function addPopup(x,y,text,color){
+ popups.push({x:x,y:y,text:text,color:color||'#ffe066',life:0.85});
+}
+
+function triggerFlash(color,alpha){
+ flashColor=color;
+ flashAlpha=alpha||0.22;
+}
+
+function move(d){
+ // 화면은 열려 있지만 실행 상태가 끊긴 경우, 모바일 버튼 입력으로 복구
+ if(!running){
+  if(overlay && overlay.style.display==='none' && nicknameEl && cleanNickname(nicknameEl.value)){ start(); }
+  return;
+ }
+
+ var prevLane=lane;
+ var nextLane=Math.max(0,Math.min(2,lane+d));
+
+ if(prevLane!==nextLane){
+  SFX.move();
+  trails.push({
+   x:playerX,
+   y:H-75,
+   life:0.18,
+   maxLife:0.18,
+   mode: feverTimer>0 ? 'fever' : (speedBoostTimer>0 ? 'boost' : 'normal')
+  });
+ }
+
+ if(prevLane!==nextLane && feverTimer<=0){
+  var py=H-75;
+  var scoreMult=speedBoostTimer>0 ? 2 : 1;
+  for(var i=0;i<obstacles.length;i++){
+   var o=obstacles[i];
+   if(o.nearMissed) continue;
+   var inPrevLane=o.span===2
+    ? (prevLane>=o.lane&&prevLane<o.lane+2)
+    : prevLane===o.lane;
+
+   var dist=py-(o.y+o.h);
+   if(inPrevLane && dist>-14 && dist<92){
+    o.nearMissed=true;
+
+    // 생일 한정 노란미어켓은 +100점, 무작위 날짜 미스터리 괴물은 +50점을 지급합니다.
+    if(o.type==='seasonal' && isBirthdayMonsterDay){
+     bonusScore+=100;
+     feverGauge=Math.min(100,feverGauge+35);
+     slowMoTimer=0.35;
+     shakeTime=0.16;
+     triggerFlash('#ffe45c',0.25);
+     SFX.criticalDodge();
+     addPopup(laneCenter(prevLane),py-38,'🌟 노란미어켓 회피! +100','#ffe45c');
+     spawnParticles(laneCenter(prevLane),py-10,'#ffe45c',22);
+     break;
+    }
+    if(o.type==='seasonal' && isRandomMonsterDay){
+     bonusScore+=50;
+     feverGauge=Math.min(100,feverGauge+25);
+     slowMoTimer=0.35;
+     shakeTime=0.12;
+     triggerFlash('#b58cff',0.22);
+     SFX.criticalDodge();
+     addPopup(laneCenter(prevLane),py-38,'👾 미스터리 괴물 회피! +50','#c9a7ff');
+     spawnParticles(laneCenter(prevLane),py-10,'#b58cff',16);
+     break;
+    }
+
+    if(dist<34){
+     var pts=40*scoreMult;
+     bonusScore+=pts;
+     feverGauge=Math.min(100,feverGauge+25);
+     slowMoTimer=0.5;
+     shakeTime=0.16;
+     triggerFlash('#5ef2ff',0.22);
+     SFX.criticalDodge();
+     haptic([22,35,22]);
+     addPopup(laneCenter(prevLane),py-36,'⚡ CRITICAL! x2 +'+pts,'#5ef2ff');
+     spawnParticles(laneCenter(prevLane),py-10,'#5ef2ff',18);
+    }else{
+     var pts2=10*scoreMult;
+     bonusScore+=pts2;
+     feverGauge=Math.min(100,feverGauge+15);
+     SFX.nearMiss();
+     haptic(12);
+     addPopup(laneCenter(prevLane),py-28,'CLOSE! +'+pts2,'#9bf6ff');
+     spawnParticles(laneCenter(prevLane),py-10,'#9bf6ff',10);
+    }
+    break;
+   }
+  }
+ }
+
+ lane=nextLane;
+ targetX=laneCenter(lane);
+}
+
+function key(e){
+ // 닉네임 등 입력 요소를 편집 중일 때는 게임 조작 키를 가로채지 않습니다.
+ var target=e.target;
+ var tag=target&&target.tagName?target.tagName.toLowerCase():'';
+ if(tag==='input'||tag==='textarea'||tag==='select'||(target&&target.isContentEditable))return;
+
+ if(['ArrowLeft','ArrowRight','a','A','d','D',' '].indexOf(e.key)!==-1){
+  e.preventDefault();
+ }
+
+ if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a'){
+  move(-1);
+ }
+
+ if(e.key==='ArrowRight'||e.key.toLowerCase()==='d'){
+  move(1);
+ }
+
+ // 로비에서는 키보드로 시작할 수 있지만, 결과창/합성창/이벤트창을 보는 중에는 시작하지 않습니다.
+ if((e.key===' '||e.key==='Enter')&&!running&&overlay.style.display==='none'){
+  start();
+ }
+}
+
+window.addEventListener('keydown',key);
+
+var heldDirections={left:false,right:false};
+var holdTimer=null;
+function stopHeldButtons(){
+ heldDirections.left=false;heldDirections.right=false;
+ if(holdTimer){clearInterval(holdTimer);holdTimer=null;}
+}
+function applyHeldDirection(){
+ // 양쪽 버튼을 동시에 누르면 입력을 상쇄해 캐릭터가 한쪽으로 끼지 않게 합니다.
+ if(heldDirections.left===heldDirections.right)return;
+ move(heldDirections.left?-1:1);
+}
+function bindButton(id,d){
+ var b=document.getElementById(id);
+ if(!b)return;
+ var key=id;
+ function down(e){
+  if(e){e.preventDefault();e.stopPropagation();}
+  if(!running)return;
+  if(heldDirections[key])return;
+  heldDirections[key]=true;
+  if(heldDirections.left!==heldDirections.right)move(d);
+  if(!holdTimer)holdTimer=setInterval(applyHeldDirection,145);
+  try{if(b.setPointerCapture&&e&&e.pointerId!==undefined)b.setPointerCapture(e.pointerId);}catch(err){}
+ }
+ function up(e){if(e){e.preventDefault();e.stopPropagation();}heldDirections[key]=false;if(!heldDirections.left&&!heldDirections.right&&holdTimer){clearInterval(holdTimer);holdTimer=null;}}
+ b.addEventListener('pointerdown',down,{passive:false});
+ b.addEventListener('pointerup',up,{passive:false});
+ b.addEventListener('pointercancel',up,{passive:false});
+ b.addEventListener('lostpointercapture',up,{passive:false});
+ b.addEventListener('contextmenu',function(e){e.preventDefault();});
+ b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();});
+}
+window.addEventListener('blur',stopHeldButtons);
+document.addEventListener('visibilitychange',function(){if(document.hidden)stopHeldButtons();});
+window.addEventListener('pointerup',function(){stopHeldButtons();});
+bindButton('left',-1);
+bindButton('right',1);
+
+canvas.addEventListener('contextmenu',function(e){e.preventDefault();});
+
+var touchStart=null;
+
+// 게임 화면에서는 브라우저 스크롤/당겨서 새로고침/제스처가 조작을 가로채지 않도록 합니다.
+canvas.addEventListener('touchstart',function(e){
+ if(e.cancelable)e.preventDefault();
+ if(e.touches && e.touches[0]){
+  touchStart={x:e.touches[0].clientX,y:e.touches[0].clientY};
+ }
+},{passive:false});
+
+canvas.addEventListener('touchmove',function(e){
+ if(running && e.cancelable)e.preventDefault();
+},{passive:false});
+
+canvas.addEventListener('touchend',function(e){
+ if(e.cancelable)e.preventDefault();
+ if(!touchStart || !e.changedTouches || !e.changedTouches[0]) {touchStart=null;return;}
+ var dx=e.changedTouches[0].clientX-touchStart.x;
+ var dy=e.changedTouches[0].clientY-touchStart.y;
+ if(Math.abs(dx)>22 && Math.abs(dx)>Math.abs(dy)*1.15){
+  move(dx<0?-1:1);
+ }
+ touchStart=null;
+},{passive:false});
+
+canvas.addEventListener('touchcancel',function(){touchStart=null;},{passive:true});
+
+// 좌우 버튼은 click 이벤트로 처리합니다.
+// touchstart/touchend에서 preventDefault()를 호출하면 Android가 합성 click을 만들지 않아
+// 버튼이 눌리지 않는 문제가 생길 수 있으므로 버튼 자체의 터치 이벤트는 가로채지 않습니다.
+
+// 게임 중 게임 영역 안에서 발생하는 시스템 제스처만 차단합니다. 로비 팝업 스크롤은 유지됩니다.
+document.addEventListener('touchmove',function(e){
+ if(!running || !e.cancelable)return;
+ var target=e.target;
+ if(target===canvas || (target.closest && (target.closest('#controls') || target.closest('#gameBox')))){e.preventDefault();}
+},{passive:false});
+
+canvas.addEventListener('mousedown',function(e){
+ touchStart={x:e.clientX,y:e.clientY};
+});
+
+canvas.addEventListener('mouseup',function(e){
+ if(!touchStart)return;
+ var dx=e.clientX-touchStart.x;
+ if(Math.abs(dx)>22){
+  move(dx<0?-1:1);
+ }
+ touchStart=null;
+});
+
+function getHighestObstacleY(){
+ var minY=Infinity;
+ for(var i=0;i<obstacles.length;i++){
+  if(obstacles[i].y<minY) minY=obstacles[i].y;
+ }
+ return minY;
+}
+
+// 화면 내에 2칸 대형 블록이 존재하거나 50점 패턴이 임박(8점 이내)했는지 검사
+function hasActiveOrUpcomingWideBlock(){
+ if(pendingWide) return true;
+ if(nextWideScore - score <= 8) return true;
+ for(var i=0;i<obstacles.length;i++){
+  if(obstacles[i].span===2 && obstacles[i].y<H+20){
+   return true;
+  }
+ }
+ return false;
+}
+
+function pickNextSafeLane(){
+ var candidates=[safeLane];
+ if(safeLane>0) candidates.push(safeLane-1);
+ if(safeLane<2) candidates.push(safeLane+1);
+
+ if(laserEvent){
+  var filtered=candidates.filter(function(l){return l!==laserEvent.lane;});
+  if(filtered.length>0) candidates=filtered;
+ }
+
+ safeLane=candidates[Math.floor(Math.random()*candidates.length)];
+ return safeLane;
+}
+
+function spawnWave(){
+ refreshFusionState();
+ // 토끼 보스가 화면에 있는 동안에는 새 웨이브를 만들지 않습니다.
+ if(obstacles.some(function(o){return o.type==='holidayBoss';})) return false;
+ var isHell=(score>=1000 && !laserEvent && laserCooldown<=0);
+ var minSafeGap=isHell ? 108 : 118;
+ if(getHighestObstacleY()<minSafeGap) return false;
+
+ var openLane=pickNextSafeLane();
+ var blockedCandidates=[0,1,2].filter(function(l){return l!==openLane;});
+
+ // 명절 첫 웨이브는 보스만 생성합니다. 일반 장애물·아이템이 다른 레인을 막지 않습니다.
+ if(!activeFusionMonster() && !holidayBoss && blackMarketState(new Date()).active && !marketBossSpawned && !laserEvent && score>=250){
+  marketBossSpawned=true;discoverMonster(BLACK_MARKET_BOSS);
+  obstacles.push({type:'holidayBoss',monster:BLACK_MARKET_BOSS,lane:openLane,span:1,y:-135,h:90,w:W*.58,hue:285,nearMissed:false,shiftTimer:3.0,shiftWarned:false,pathIndex:openLane,marketBoss:true});
+  bossWarningTimer=2.8;addPopup(W/2,H*.20,'👑 '+BLACK_MARKET_BOSS.warning,BLACK_MARKET_BOSS.color);SFX.warn();return true;
+ }
+ if(!activeFusionMonster() && holidayBoss && !holidayBossSpawned && !laserEvent){
+  holidayBossSpawned=true;
+  discoverMonster(holidayBoss);
+  var initialBossPath=openLane;
+  obstacles.push({
+   type:'holidayBoss',monster:holidayBoss,lane:openLane,span:1,
+   y:-135,h:82,w:W*.52,hue:45,nearMissed:false,
+   shiftTimer:3.0,shiftWarned:false,pathIndex:initialBossPath
+  });
+  bossWarningTimer=2.8;
+  addPopup(W/2,H*.20,'👑 '+holidayBoss.warning,holidayBoss.color);
+  SFX.warn();
+  return true;
+ }
+
+ if(isHell && !hasActiveOrUpcomingWideBlock() && Math.random()<0.25){
+  var startLane=openLane===0?1:0;
+  obstacles.push({
+   lane:startLane,
+   span:2,
+   y:-75,
+   h:44,
+   w:W*(2/3),
+   hue:285,
+   nearMissed:false
+  });
+ }else{
+  // 점수가 오를수록 2칸 장애물 비율이 조금씩 증가합니다. 항상 최소 한 칸은 안전하게 남깁니다.
+  var hellSteps=score>=1000?Math.floor((score-1000)/200):0;
+  var twoBlockChance=Math.min(0.88,0.28+elapsed*0.009+Math.max(0,hellSteps)*0.025);
+  var count=Math.random()<twoBlockChance?2:1;
+
+  // 레이저가 켜져 있거나 쿨다운 중이면 일반 블록은 최대 1칸만 생성하며, 레이저 레인을 제외한 칸에만 배치
+  if(laserEvent || laserCooldown>0){
+   count=1;
+   if(laserEvent){
+    var nonLaserBlocked=blockedCandidates.filter(function(l){return l!==laserEvent.lane;});
+    if(nonLaserBlocked.length>0) blockedCandidates=nonLaserBlocked;
+   }
+  }
+
+  var lanes=blockedCandidates
+   .sort(function(){return Math.random()-.5;})
+   .slice(0,count);
+
+  var waveH=36+Math.random()*14;
+  var waveHue=Math.random()<.5?5:190;
+
+  for(var i=0;i<lanes.length;i++){
+   obstacles.push({
+    lane:lanes[i],
+    span:1,
+    y:-70,
+    h:waveH,
+    w:W*.19,
+    hue:waveHue,
+    nearMissed:false
+   });
+  }
+ }
+
+ // 명절 보스는 위에서 단독 웨이브로 생성되므로 일반 웨이브와 겹치지 않습니다.
+ // 명절 보스와 월별 괴물이 겹치지 않도록 명절 당일에는 일반 특별 괴물을 건너뜁니다.
+ var seasonalAlreadyActive=obstacles.some(function(o){return o.type==='seasonal';});
+ var paidDarkMonster=activeFusionMonster()?null:activeDarkMonster();
+ var bountySpawned=false;
+ var bountyRoll=Math.random()*100;
+ var bountyMonster=null;
+ if(!holidayBoss&&!seasonalAlreadyActive&&!laserEvent&&!paidDarkMonster&&!activeFusionMonster()){
+  for(var bi=0;bi<BOUNTY_MONSTERS.length;bi++){
+   if(bountyRoll<BOUNTY_MONSTERS[bi].chance){bountyMonster=BOUNTY_MONSTERS[bi];break;}
+   bountyRoll-=BOUNTY_MONSTERS[bi].chance;
+  }
+ }
+ if(bountyMonster){
+  var bountyLane=blockedCandidates.length?blockedCandidates[Math.floor(Math.random()*blockedCandidates.length)]:(openLane===0?2:0);
+  obstacles.push({type:'seasonal',monster:bountyMonster,bounty:true,lane:bountyLane,span:1,y:-105,h:70,w:W*.31,hue:5,nearMissed:false,captured:false});
+  showBountyAlert(bountyMonster);
+  addPopup(W/2,H*.23,'🚨 '+bountyMonster.grade+' '+bountyMonster.name+' 출현!',bountyMonster.color);
+  triggerFlash(bountyMonster.grade==='S급'||bountyMonster.grade==='SS급'?'#ff334f':'#ffd34d',0.16);
+  SFX.warn();
+  bountySpawned=true;
+ }
+ var glitchSpawned=false;
+ // 글리치는 웨이브마다 0.15% 확률로만 등장하는 초희귀 비밀 괴물입니다.
+ if(!bountySpawned && !holidayBoss && !seasonalAlreadyActive && !laserEvent && !paidDarkMonster && !activeFusionMonster() && Math.random()<0.0015){
+  var glitchLane=blockedCandidates.length?blockedCandidates[Math.floor(Math.random()*blockedCandidates.length)]:(openLane===0?2:0);
+  discoverMonster(GLITCH_MONSTER);
+  obstacles.push({type:'seasonal',monster:GLITCH_MONSTER,lane:glitchLane,span:1,y:-105,h:66,w:W*.29,hue:120,nearMissed:false});
+  glitchEffectTimer=5.5;gameBox.classList.add('glitch-active');
+  glitchSpawned=true;
+  addPopup(W/2,H*.23,'⚠ GLITCH DETECTED!','#39ff72');SFX.warn();
+ }
+ if(!bountySpawned && !glitchSpawned && !holidayBoss && !seasonalAlreadyActive && !laserEvent && paidDarkMonster && Math.random()<0.28){
+  var darkLane=blockedCandidates.length?blockedCandidates[Math.floor(Math.random()*blockedCandidates.length)]:(openLane===0?2:0);
+  discoverMonster(paidDarkMonster);
+  obstacles.push({type:'seasonal',monster:paidDarkMonster,lane:darkLane,span:1,y:-105,h:66,w:W*.29,hue:285,nearMissed:false});
+  sharkWarningTimer=1.8;addPopup(W/2,H*.23,'⚠️ '+paidDarkMonster.warning,paidDarkMonster.color);SFX.warn();
+ }else if(!bountySpawned && !glitchSpawned && !holidayBoss && !seasonalAlreadyActive && !laserEvent && !paidDarkMonster && Math.random()<0.20){
+  var monsterLane=blockedCandidates.length?blockedCandidates[Math.floor(Math.random()*blockedCandidates.length)]:(openLane===0?2:0);
+  discoverMonster(seasonalMonster);
+  obstacles.push({type:'seasonal',monster:seasonalMonster,lane:monsterLane,span:1,y:-105,h:66,w:W*.29,hue:195,nearMissed:false});
+  sharkWarningTimer=1.8;addPopup(W/2,H*.23,'⚠️ '+seasonalMonster.warning,seasonalMonster.color);SFX.warn();
+ }
+
+ if(!bountySpawned&&!activeFusionMonster()&&!holidayBoss&&!obstacles.some(function(o){return o.type==='seasonal';})&&!laserEvent&&Math.random()<0.055){var mutant=MUTANT_MONSTERS[Math.floor(Math.random()*MUTANT_MONSTERS.length)],mutantLane=blockedCandidates.length?blockedCandidates[Math.floor(Math.random()*blockedCandidates.length)]:(openLane===0?2:0);discoverMonster(mutant);obstacles.push({type:'seasonal',monster:mutant,lane:mutantLane,span:1,y:-105,h:66,w:W*.29,hue:mutant.color==='#ffd45c'?45:285,nearMissed:false});sharkWarningTimer=1.8;addPopup(W/2,H*.23,'⚡ '+mutant.warning,mutant.color);SFX.warn();}
+ var roll=Math.random();
+ if(!hasShield && roll<0.06){
+  items.push({type:'shield',lane:openLane,y:-52,r:14});
+ }else if(speedBoostTimer<=0 && roll<0.13){
+  items.push({type:'boost',lane:openLane,y:-52,r:14});
+ }else if(magnetTimer<=0 && roll<0.19){
+  items.push({type:'magnet',lane:openLane,y:-52,r:14});
+ }else if(feverTimer<=0 && roll<0.24){
+  items.push({type:'fever',lane:openLane,y:-52,r:14});
+ }else if(roll<0.65){
+  items.push({type:'coin',lane:openLane,y:-52,r:11});
+  if(magnetTimer>0 || speedBoostTimer>0 || Math.random()<0.35){
+   items.push({type:'coin',lane:openLane,y:-92,r:11});
+  }
+ }
+ // 개발자 이벤트: 웨이브마다 코인 3~5개와 추가 아이템을 대량 생성합니다.
+ if(developerEventActive){
+  var eventCoinCount=3+Math.floor(Math.random()*3);
+  for(var ec=0;ec<eventCoinCount;ec++){
+   items.push({type:'coin',lane:openLane,y:-112-ec*48,r:12});
+  }
+  if(Math.random()<0.78){
+   var eventTypes=['shield','boost','magnet','fever'];
+   var eventType=eventTypes[Math.floor(Math.random()*eventTypes.length)];
+   items.push({type:eventType,lane:openLane,y:-112-eventCoinCount*48,r:15});
+  }
+ }
+ // 계절 수집 아이템은 현재 계절에 맞는 모양으로 등장하며 획득 시 50점을 줍니다.
+ if(Math.random()<0.13){
+  items.push({type:'seasonalBonus',lane:openLane,y:-58,r:15,season:currentSeason});
+ }
+ // 하얀 코인: 점수용 일반 코인과 별개인 영구 보관 재화
+ // 개발자 이벤트 중에는 웨이브마다 하얀 코인 2~3개가 추가로 등장합니다.
+ if(developerEventActive){
+  var eventWhiteCoinCount=2+Math.floor(Math.random()*2);
+  for(var wc=0;wc<eventWhiteCoinCount;wc++){
+   items.push({type:'whiteCoin',lane:openLane,y:-105-wc*58,r:13});
+  }
+ }else if(Math.random()<0.22){
+  items.push({type:'whiteCoin',lane:openLane,y:-105,r:12});
+ }
+
+ return true;
+}
+
+function activateFever(){
+ feverTimer=4.2;
+ feverGauge=0;
+ shakeTime=0.25;
+ triggerFlash('#ff7b54',0.28);
+ SFX.fever();
+ var py=H-75;
+ addPopup(playerX,py-42,'🔥 FEVER RUSH!','#ff7b54');
+ spawnParticles(playerX,py,'#ff9f43',24);
+}
+
+function update(rawDt){
+ if(slowMoTimer>0){
+  slowMoTimer-=rawDt;
+  if(slowMoTimer<0) slowMoTimer=0;
+ }
+ var timeScale=slowMoTimer>0 ? 0.42 : 1.0;
+ var dt=rawDt*timeScale;
+ if(antiUnfairCooldown>0) antiUnfairCooldown=Math.max(0,antiUnfairCooldown-rawDt);
+ if(glitchEffectTimer>0){glitchEffectTimer=Math.max(0,glitchEffectTimer-rawDt);if(glitchEffectTimer<=0)gameBox.classList.remove('glitch-active');}
+
+ var scoreRateMult=speedBoostTimer>0 ? 1.5 : 1.0;
+ elapsed+=dt*scoreRateMult;
+ score=Math.max(0,Math.floor(elapsed*10)+bonusScore);
+ scoreEl.textContent=score;
+ if(score>=1000&&!ticketAwardedThisRun){ticketAwardedThisRun=true;addTickets(1,'1000점 달성');}
+
+ // 일반 모드: 지정된 점수마다 난이도 단계 상승.
+ // 헬 모드: 1000점 이후 200점마다 계속 난이도 상승.
+ var normalMilestones=[100,300,400,600,800,900,1000];
+ var difficultyLevel=0;
+ if(score<1000){
+  for(var mi=0;mi<normalMilestones.length;mi++){
+   if(score>=normalMilestones[mi]) difficultyLevel=mi+1;
+  }
+ }else{
+  difficultyLevel=normalMilestones.length+Math.floor((score-1000)/200)+1;
+ }
+ if(difficultyLevel>difficultyMilestoneIndex){
+  difficultyMilestoneIndex=difficultyLevel;
+  var milestoneLabel=score<1000?normalMilestones[difficultyLevel-1]:(1000+Math.floor((score-1000)/200)*200);
+  addPopup(W/2,H*0.22,'⚠️ 난이도 상승! '+milestoneLabel+'점','#ffb347');
+  triggerFlash('#ffb347',0.16);
+  shakeTime=Math.max(shakeTime,0.12);
+  SFX.stageUp();
+ }
+
+ if(score>=1000 && !hellModeAnnounced){
+  hellModeAnnounced=true;
+  applyTheme(currentThemeIdx);
+  triggerFlash('#ff4d6d',0.32);
+  addPopup(W/2,H*0.28,'💀 HELL MODE UNLOCKED!','#ff4d6d');
+  shakeTime=0.3;
+  SFX.stageUp();
+ }
+
+ var newTheme=Math.floor(score/150);
+ if(newTheme!==currentThemeIdx){
+  currentThemeIdx=newTheme;
+  applyTheme(currentThemeIdx);
+  addPopup(W/2,H*0.36,'STAGE UP! '+THEMES[currentThemeIdx%THEMES.length].name,'#ffffff');
+  shakeTime=0.2;
+  SFX.stageUp();
+ }
+
+ if(globalCooldown>0) globalCooldown-=dt;
+ if(laserCooldown>0) laserCooldown-=dt;
+ if(sharkWarningTimer>0) sharkWarningTimer=Math.max(0,sharkWarningTimer-rawDt);
+ if(bossWarningTimer>0) bossWarningTimer=Math.max(0,bossWarningTimer-rawDt);
+ if(shakeTime>0) shakeTime-=rawDt;
+ if(flashAlpha>0) flashAlpha=Math.max(0,flashAlpha-rawDt*0.9);
+
+ if(magnetTimer>0){
+  magnetTimer-=dt;
+  if(magnetTimer<0) magnetTimer=0;
+ }
+
+ if(speedBoostTimer>0){
+  speedBoostTimer-=dt;
+  if(speedBoostTimer<=0){
+   speedBoostTimer=0;
+   globalCooldown=0.45;
+  }
+ }
+
+ if(feverTimer>0){
+  feverTimer-=dt;
+  if(feverTimer<=0){
+   feverTimer=0;
+   globalCooldown=0.5;
+  }
+ }
+
+ // 기습 세로 레이저 발동: 2칸 대형 블록이 없고 피버가 아닐 때 안전한 레인에서 발동
+ if(score>=nextLaserScore && !laserEvent && !hasActiveOrUpcomingWideBlock() && feverTimer<=0){
+  var blockedByBlocks={};
+  for(var bi=0;bi<obstacles.length;bi++){
+   var bo=obstacles[bi];
+   if(bo.y<H-10){
+    if(bo.span===2){
+     blockedByBlocks[bo.lane]=true;
+     blockedByBlocks[bo.lane+1]=true;
+    }else{
+     blockedByBlocks[bo.lane]=true;
+    }
+   }
+  }
+
+  var candidates=[0,1,2].filter(function(l){
+   return l!==safeLane;
+  });
+
+  if(candidates.length>0){
+   var cleanCandidates=candidates.filter(function(l){return !blockedByBlocks[l];});
+   var pool=cleanCandidates.length>0 ? cleanCandidates : candidates;
+   var targetL=pool[Math.floor(Math.random()*pool.length)];
+
+   // 버그 수정: 레이저 발사 레인 전체(화면 상단~하단 모두)에 걸쳐 있는 1칸 블록을 정리하여
+   // 레이저와 블록이 수직으로 겹쳐 3칸이 봉쇄되는 현상을 완벽 차단
+   obstacles=obstacles.filter(function(o){
+    return !(o.span===1 && o.lane===targetL);
+   });
+
+   laserEvent={
+    lane:targetL,
+    phase:'warn',
+    timer:1.45,
+    maxTimer:1.45
+   };
+   SFX.warn();
+   nextLaserScore = score + (score>=1000 ? Math.max(48,82-Math.floor((score-1000)/200)*4) : (score>=600 ? 95 : 115));
+  }
+ }
+
+ if(laserEvent){
+  laserEvent.timer-=dt;
+  if(laserEvent.phase==='warn' && laserEvent.timer<=0){
+   laserEvent.phase='fire';
+   laserEvent.timer=0.38;
+   laserEvent.maxTimer=0.38;
+   shakeTime=0.22;
+   triggerFlash('#ff3860',0.2);
+   SFX.laserFire();
+  }else if(laserEvent.phase==='fire'){
+   if(lane===laserEvent.lane && feverTimer<=0){
+    if(hasShield){
+     hasShield=false;
+     laserEvent=null;
+     laserCooldown=0.65;
+     shakeTime=0.25;
+     SFX.smash();
+     addPopup(playerX,H-105,'🛡️ LASER BLOCKED!','#48dbfb');
+     spawnParticles(playerX,H-75,'#48dbfb',20);
+    }else{
+     spawnParticles(playerX,H-75,'#ff3860',32);
+     shakeTime=0.48;
+     triggerFlash('#ff334f',0.42);
+     haptic([55,45,75]);
+     showImpactHit();
+     end();
+     return;
+    }
+   }
+   if(laserEvent && laserEvent.timer<=0){
+    laserEvent=null;
+    laserCooldown=0.65;
+    globalCooldown=Math.max(globalCooldown,0.4);
+   }
+  }
+ }
+
+ // 50점 대형 블록 패턴
+ if(score>=nextWideScore && !pendingWide && !laserEvent && laserCooldown<=0){
+  if(getHighestObstacleY()>=110){
+   var openLane=pickNextSafeLane();
+   var candidates2=[0,1,2].filter(function(l){return l!==openLane;});
+   var firstLane=candidates2[Math.floor(Math.random()*candidates2.length)];
+
+   obstacles.push({
+    lane:firstLane,
+    span:1,
+    y:-70,
+    h:40,
+    w:W*.19,
+    hue:190,
+    nearMissed:false
+   });
+
+   var targetSafe=pickNextSafeLane();
+   var startLane=targetSafe===0?1:(targetSafe===2?0:(Math.random()<0.5?0:1));
+   var warnTime=score>=1000 ? Math.max(0.58,0.95-Math.floor((score-1000)/200)*0.035) : (score>=800 ? 0.88 : (score>=600 ? 1.05 : 1.25));
+
+   pendingWide={
+    time:warnTime,
+    maxTime:warnTime,
+    startLane:startLane,
+    doubleRush: score>=1000
+   };
+
+   SFX.warn();
+   nextWideScore+=50;
+  }
+ }
+
+ if(sharkWarningTimer>0){
+  var pulse=.75+.25*Math.sin(performance.now()*.018);
+  ctx.save(); ctx.globalAlpha=pulse;
+  ctx.fillStyle='#4a2916'; roundRect(ctx,W*.13,34,W*.74,34,10); ctx.fill();
+  ctx.strokeStyle='#ffbd69'; ctx.lineWidth=2; roundRect(ctx,W*.13,34,W*.74,34,10); ctx.stroke();
+  ctx.fillStyle='#fff3df'; ctx.font='900 15px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  var warningObstacle=obstacles.find(function(o){return o.type==='seasonal' && o.monster && o.monster.warning;});
+  var warningText=warningObstacle?warningObstacle.monster.warning:seasonalMonster.warning;
+  ctx.fillText('⚠️ '+warningText,W/2,51);
+  ctx.restore();
+ }
+
+ if(pendingWide){
+  if(!Number.isFinite(pendingWide.time) || !Number.isFinite(pendingWide.maxTime) || pendingWide.maxTime<=0){
+   pendingWide=null;
+   globalCooldown=0.55;
+  }else{
+  pendingWide.time-=dt;
+
+  if(pendingWide.time<=0){
+   obstacles.push({
+    lane:pendingWide.startLane,
+    span:2,
+    y:-85,
+    h:50,
+    w:W*(2/3),
+    hue:285,
+    nearMissed:false
+   });
+
+   var safeSide=pendingWide.startLane===0?2:0;
+   items.push({
+    type:'coin',
+    lane:safeSide,
+    y:-60,
+    r:12
+   });
+
+   shakeTime=0.18;
+
+   if(pendingWide.doubleRush){
+    var nextSafe=pickNextSafeLane();
+    var nextStart=nextSafe===0?1:(nextSafe===2?0:(Math.random()<0.5?0:1));
+    pendingWide={
+     time:Math.max(0.58,0.95-(score>=1000?Math.floor((score-1000)/200)*0.035:0)),
+     maxTime:Math.max(0.58,0.95-(score>=1000?Math.floor((score-1000)/200)*0.035:0)),
+     startLane:nextStart,
+     doubleRush:false
+    };
+    SFX.warn();
+   }else{
+    pendingWide=null;
+    globalCooldown=score>=1000 ? 0.55 : 0.75;
+   }
+  }
+  }
+ }
+
+ // 난이도 상승: 초반은 기존과 비슷하게, 중후반은 단계적으로 더 빠르게 진행됩니다.
+ var hellSteps=score>=1000?Math.floor((score-1000)/200):0;
+ var maxBonusSpd=score>=1000 ? Math.min(620,470+hellSteps*14) : 430;
+ var rampBonus=(score>=900?42:0)+(score>=800?12:0)+(score>=600?24:0)+(score>=400?10:0)+(score>=300?12:0)+(score>=100?6:0)+hellSteps*4;
+ var baseSpeed=305+Math.min(elapsed*9.6,maxBonusSpd)+rampBonus;
+ var speedMult=1.0;
+ if(feverTimer>0) speedMult*=1.48;
+ if(speedBoostTimer>0) speedMult*=1.38;
+ var speed=baseSpeed*speedMult;
+
+ spawn-=dt;
+ // 장애물 생성 간격도 점수에 따라 감소하지만, 반응할 시간을 위해 하한선을 둡니다.
+ var hellSteps=score>=1000?Math.floor((score-1000)/200):0;
+ var minInterval=score>=1000 ? Math.max(0.26,0.34-hellSteps*0.004) : (score>=800?0.24:(score>=600?0.27:0.30));
+ var milestoneIntervalBonus=(score>=900?0.035:0)+(score>=800?0.02:0)+(score>=600?0.025:0)+(score>=400?0.012:0)+(score>=300?0.012:0)+(score>=100?0.006:0);
+ var interval=Math.max(minInterval,0.74-elapsed*.007-milestoneIntervalBonus-hellSteps*0.006);
+
+ if(spawn<=0&&!pendingWide&&globalCooldown<=0){
+  if(spawnWave()){
+   spawn=interval / speedMult;
+  }
+ }
+
+ var moveLerp=speedBoostTimer>0 ? 28 : 22;
+ playerX+=(targetX-playerX)*Math.min(1,rawDt*moveLerp);
+
+ if((feverTimer>0 || speedBoostTimer>0) && Math.random()<0.5){
+  trails.push({
+   x:playerX,
+   y:H-75,
+   life:0.16,
+   maxLife:0.16,
+   mode: feverTimer>0 ? 'fever' : 'boost'
+  });
+ }
+
+ for(var i=0;i<obstacles.length;i++){
+  if(obstacles[i].type==='holidayBoss'){
+   var boss=obstacles[i];boss.shiftTimer-=dt;
+   if(boss.shiftTimer<=1.25 && !boss.shiftWarned){boss.shiftWarned=true;var previewPath=[0,1,2,1];boss.nextLane=previewPath[(boss.pathIndex+1)%previewPath.length];var laneNames=['왼쪽','가운데','오른쪽'];addPopup(laneCenter(boss.nextLane),Math.max(70,boss.y-18),(boss.marketBoss?'🌑':'🐰')+' 다음 이동: '+laneNames[boss.nextLane],boss.marketBoss?'#d16bff':'#ffe29a');}
+   if(boss.shiftTimer<=0){
+    var bossPath=[0,1,2,1];boss.pathIndex=(boss.pathIndex+1)%bossPath.length;boss.lane=bossPath[boss.pathIndex];
+    boss.shiftTimer=3.0;boss.shiftWarned=false;
+   }
+  }
+  var obstacleSpeed=obstacles[i].type==='holidayBoss'?1.18:((obstacles[i].type==='seasonal'||obstacles[i].type==='turkey')?1.48:1);
+  if(obstacles[i].type==='seasonal' && isBirthdayMonsterDay) obstacleSpeed=2.2;
+  else if(obstacles[i].type==='seasonal' && isRandomMonsterDay) obstacleSpeed=1.8;
+  obstacles[i].y+=speed*dt*obstacleSpeed;
+  if(obstacles[i].marketBoss&&!obstacles[i].rewarded&&obstacles[i].y>H+100){obstacles[i].rewarded=true;darkCoins+=3;whiteCoins+=5;saveDarkData();saveRewardData();addPopup(W/2,H*.25,'🏆 암흑 군주 통과! 다크코인 +3 · 하얀 코인 +5','#d16bff');}
+ }
+
+ var py=H-75;
+ for(var cb=0;cb<obstacles.length;cb++){
+  var bountyObstacle=obstacles[cb];
+  if(bountyObstacle.bounty&&!bountyObstacle.captured&&bountyObstacle.y>py+24){
+   captureBountyMonster(bountyObstacle);
+  }
+ }
+
+ // 버그 수정: 자석 활성화 시 코인이 플레이어에게 흡수되는 동안 x좌표도 부드럽게 중앙으로 이동
+ for(var j=0;j<items.length;j++){
+  var it=items[j];
+  it.y+=speed*dt;
+  if(magnetTimer>0 && it.type==='coin' && it.y>H*0.18){
+   it.lane=lane;
+   it.y+=(py-it.y)*Math.min(1,dt*8.0);
+  }
+ }
+
+ for(var k=popups.length-1;k>=0;k--){
+  popups[k].y-=48*rawDt;
+  popups[k].life-=rawDt;
+  if(popups[k].life<=0) popups.splice(k,1);
+ }
+
+ for(var m=particles.length-1;m>=0;m--){
+  var p=particles[m];
+  p.x+=p.vx*rawDt;
+  p.y+=p.vy*rawDt;
+  p.life-=rawDt;
+  if(p.life<=0) particles.splice(m,1);
+ }
+
+ for(var n=trails.length-1;n>=0;n--){
+  trails[n].life-=rawDt;
+  if(trails[n].life<=0) trails.splice(n,1);
+ }
+
+ obstacles=obstacles.filter(function(o){return o.y<H+100;});
+ items=items.filter(function(it){return it.y<H+60;});
+
+ var ph=34;
+
+ for(var idx=items.length-1;idx>=0;idx--){
+  var item=items[idx];
+  if(item.lane===lane && Math.abs(item.y-py)<42){
+   var cx=laneCenter(lane);
+   if(item.type==='seasonalBonus'){
+    collectSeasonEventItem();
+    bonusScore+=50;
+    SFX.coin(3);
+    addPopup(cx,py-28,'+'+50+' 계절 보너스!',currentSeasonPickup.color);
+    spawnParticles(cx,item.y,currentSeasonPickup.color,18);
+   }else if(item.type==='whiteCoin'){
+    whiteCoins++;saveRewardData();
+    SFX.coin(5);
+    addPopup(cx,py-28,'⚪ 하얀 코인 +1  (보유 '+whiteCoins+'개)','#f4f7ff');
+    spawnParticles(cx,item.y,'#f4f7ff',14);
+   }else if(item.type==='coin'){
+    combo++;
+    var mult=(feverTimer>0 ? 2 : 1) * (speedBoostTimer>0 ? 2 : 1);
+    var pts=(5+Math.min(combo,12))*mult;
+    bonusScore+=pts;
+    SFX.coin(combo);
+    addPopup(cx,py-24,mult>1?('+'+pts+' (x'+mult+'!)'):('+'+pts),'#ffd34d');
+    spawnParticles(cx,item.y,'#ffd34d',7);
+
+    if(feverTimer<=0){
+     feverGauge+=14;
+     if(feverGauge>=100){
+      activateFever();
+     }
+    }
+   }else if(item.type==='shield'){
+    hasShield=true;
+    bonusScore+=10;
+    SFX.shield();
+    addPopup(cx,py-28,'🛡️ SHIELD ON!','#48dbfb');
+    spawnParticles(cx,item.y,'#48dbfb',14);
+   }else if(item.type==='boost'){
+    speedBoostTimer=5.0;
+    bonusScore+=15;
+    shakeTime=0.18;
+    triggerFlash('#38ef7d',0.22);
+    SFX.speedBoost();
+    addPopup(cx,py-32,'⚡ TURBO x2!','#38ef7d');
+    spawnParticles(cx,item.y,'#38ef7d',18);
+   }else if(item.type==='magnet'){
+    magnetTimer=6.5;
+    bonusScore+=10;
+    SFX.magnet();
+    addPopup(cx,py-28,'🧲 MAGNET ON!','#ff6bcb');
+    spawnParticles(cx,item.y,'#ff6bcb',14);
+   }else if(item.type==='fever'){
+    bonusScore+=15;
+    activateFever();
+   }
+   haptic(item.type==='coin'||item.type==='whiteCoin'||item.type==='seasonalBonus' ? 10 : 18);
+   items.splice(idx,1);
+  }
+ }
+
+ for(var oi=obstacles.length-1;oi>=0;oi--){
+  var ob=obstacles[oi];
+  var hitLane=ob.span===2
+   ? (lane>=ob.lane&&lane<ob.lane+2)
+   : lane===ob.lane;
+
+  if(
+   hitLane&&
+   py+ph*0.34>ob.y+4&&
+   py-ph*0.34<ob.y+ob.h-4
+  ){
+   var ox=ob.span===2 ? W*(ob.lane+1)/3 : laneCenter(ob.lane);
+   var oy=ob.y+ob.h/2;
+
+   // 현재 충돌 구간에서 장애물/레이저가 세 레인을 모두 막았다면
+   // 플레이어가 피할 방법이 없었던 패턴으로 판단해 자동 구제합니다.
+   var blockedAtImpact=[false,false,false];
+   for(var ai=0;ai<obstacles.length;ai++){
+    var hazard=obstacles[ai];
+    if(py+12>hazard.y+4 && py-12<hazard.y+hazard.h-4){
+     if(hazard.span===2){blockedAtImpact[hazard.lane]=true;blockedAtImpact[hazard.lane+1]=true;}
+     else blockedAtImpact[hazard.lane]=true;
+    }
+   }
+   if(laserEvent && laserEvent.phase==='fire') blockedAtImpact[laserEvent.lane]=true;
+   var noEscapeLane=blockedAtImpact[0]&&blockedAtImpact[1]&&blockedAtImpact[2];
+   if(noEscapeLane && antiUnfairCooldown<=0){
+    antiUnfairCooldown=2.2;
+    obstacles=obstacles.filter(function(h){return !(py+12>h.y+4 && py-12<h.y+h.h-4);});
+    if(laserEvent && laserEvent.phase==='fire') laserEvent=null;
+    feverTimer=Math.max(feverTimer,0.7);
+    shakeTime=0.18;
+    triggerFlash('#58e6ff',0.22);
+    addPopup(playerX,py-48,'🛟 억까 방지! 위험 패턴 자동 회피','#58e6ff');
+    spawnParticles(playerX,py,'#58e6ff',18);
+    continue;
+   }
+
+   if(feverTimer>0){
+    var smashPts=(ob.span===2?25:12)*(speedBoostTimer>0?2:1);
+    bonusScore+=smashPts;
+    shakeTime=0.12;
+    SFX.smash();
+    addPopup(ox,oy-10,'SMASH +'+smashPts,'#ff9f43');
+    spawnParticles(ox,oy,ob.hue===285?'#b66cff':'#ff5c68',16);
+    if(ob.bounty)captureBountyMonster(ob);
+    obstacles.splice(oi,1);
+    continue;
+   }
+
+   if(hasShield){
+    hasShield=false;
+    shakeTime=0.22;
+    SFX.smash();
+    addPopup(ox,oy-15,'🛡️ BLOCKED!','#48dbfb');
+    spawnParticles(ox,oy,'#48dbfb',18);
+    if(ob.bounty)captureBountyMonster(ob);
+    obstacles.splice(oi,1);
+    continue;
+   }
+
+   spawnParticles(playerX,py,'#ff5c68',32);
+   shakeTime=0.48;
+   triggerFlash('#ff334f',0.42);
+   haptic([55,45,75]);
+   showImpactHit();
+   end();
+   return;
+  }
+ }
+}
+
+function draw(){
+ var th=THEMES[currentThemeIdx%THEMES.length];
+
+ ctx.save();
+ if(shakeTime>0){
+  var mag=shakeTime*24;
+  ctx.translate((Math.random()-.5)*mag,(Math.random()-.5)*mag);
+ }
+
+ ctx.clearRect(0,0,W,H);
+
+ ctx.fillStyle=feverTimer>0 ? '#2c1618' : (speedBoostTimer>0 ? '#112a22' : th.bg);
+ ctx.fillRect(0,0,W,H);
+ if(glitchEffectTimer>0){var gp=.55+.45*Math.sin(performance.now()*.035);ctx.fillStyle='rgba(0,55,18,'+(0.10+gp*.07)+')';ctx.fillRect(0,0,W,H);ctx.strokeStyle='rgba(57,255,114,'+(0.35+gp*.55)+')';ctx.lineWidth=3;ctx.strokeRect(3,3,W-6,H-6);}
+
+ if(slowMoTimer>0){
+  ctx.strokeStyle='rgba(94, 242, 255, 0.55)';
+  ctx.lineWidth=10;
+  ctx.strokeRect(5,5,W-10,H-10);
+ }else if(speedBoostTimer>0){
+  ctx.strokeStyle='rgba(56, 239, 125, 0.45)';
+  ctx.lineWidth=8;
+  ctx.strokeRect(4,4,W-8,H-8);
+ }
+
+ var gaugeW=W-24;
+ ctx.fillStyle='#ffffff18';
+ roundRect(ctx,12,10,gaugeW,7,4);
+ ctx.fill();
+
+ var fillRatio=feverTimer>0 ? (feverTimer/4.2) : (feverGauge/100);
+ if(fillRatio>0){
+  ctx.fillStyle=feverTimer>0 ? '#ff6b6b' : '#ffcf4a';
+  roundRect(ctx,12,10,gaugeW*Math.min(1,fillRatio),7,4);
+  ctx.fill();
+ }
+
+ var subBarY=20;
+ if(speedBoostTimer>0){
+  ctx.fillStyle='#38ef7d';
+  roundRect(ctx,12,subBarY,gaugeW*(speedBoostTimer/5.0),4,2);
+  ctx.fill();
+  subBarY+=6;
+ }
+ if(magnetTimer>0){
+  ctx.fillStyle='#ff6bcb';
+  roundRect(ctx,12,subBarY,gaugeW*(magnetTimer/6.5),4,2);
+  ctx.fill();
+ }
+
+ if(bossWarningTimer>0 && holidayBoss){
+  var bp=.82+.18*Math.sin(performance.now()*.015);ctx.save();ctx.globalAlpha=bp;
+  ctx.fillStyle='#483044';roundRect(ctx,W*.08,34,W*.84,38,11);ctx.fill();
+  ctx.strokeStyle=holidayBoss.color;ctx.lineWidth=2;roundRect(ctx,W*.08,34,W*.84,38,11);ctx.stroke();
+  ctx.fillStyle='#fff1d5';ctx.font='900 14px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('👑 '+holidayBoss.warning,W/2,53);ctx.restore();
+ }
+ if(sharkWarningTimer>0){
+  var pulse=.75+.25*Math.sin(performance.now()*.018);
+  ctx.save(); ctx.globalAlpha=pulse;
+  ctx.fillStyle='#4a2916'; roundRect(ctx,W*.13,34,W*.74,34,10); ctx.fill();
+  ctx.strokeStyle='#ffbd69'; ctx.lineWidth=2; roundRect(ctx,W*.13,34,W*.74,34,10); ctx.stroke();
+  ctx.fillStyle='#fff3df'; ctx.font='900 15px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  var warningObstacle=obstacles.find(function(o){return o.type==='seasonal' && o.monster && o.monster.warning;});
+  var warningText=warningObstacle?warningObstacle.monster.warning:seasonalMonster.warning;
+  ctx.fillText('⚠️ '+warningText,W/2,51);
+  ctx.restore();
+ }
+
+ if(pendingWide){
+  var wx=W*pendingWide.startLane/3;
+  var ww=W*(2/3);
+  var ratio=(Number.isFinite(pendingWide.time)&&Number.isFinite(pendingWide.maxTime)&&pendingWide.maxTime>0)?Math.max(0,Math.min(1,1-(pendingWide.time/pendingWide.maxTime))):0;
+  ctx.fillStyle='rgba(182, 108, 255, '+(0.08+ratio*0.18)+')';
+  ctx.fillRect(wx,0,ww,H);
+
+  ctx.strokeStyle='rgba(216, 166, 255, '+(0.35+ratio*0.5)+')';
+  ctx.lineWidth=2;
+  ctx.strokeRect(wx+2,2,ww-4,H-4);
+ }
+
+ if(laserEvent){
+  var lx=W*laserEvent.lane/3;
+  var lw=W/3;
+  if(laserEvent.phase==='warn'){
+   var lRatio=1-(laserEvent.timer/laserEvent.maxTimer);
+   ctx.fillStyle='rgba(255, 56, 96, '+(0.08+lRatio*0.18)+')';
+   ctx.fillRect(lx,0,lw,H);
+   ctx.strokeStyle='rgba(255, 56, 96, '+(0.45+lRatio*0.55)+')';
+   ctx.setLineDash([6,6]);
+   ctx.lineWidth=2;
+   ctx.strokeRect(lx+4,4,lw-8,H-8);
+   ctx.setLineDash([]);
+
+   ctx.fillStyle='#ff3860';
+   ctx.font='900 16px system-ui,sans-serif';
+   ctx.textAlign='center';
+   ctx.fillText('⚠️ LASER',lx+lw/2,44);
+  }else{
+   ctx.fillStyle='rgba(255, 56, 96, 0.78)';
+   ctx.fillRect(lx+6,0,lw-12,H);
+   ctx.fillStyle='#ffffff';
+   ctx.fillRect(lx+lw*0.38,0,lw*0.24,H);
+  }
+ }
+
+ for(var i=1;i<3;i++){
+  ctx.strokeStyle=th.line;
+  ctx.setLineDash([9,12]);
+  ctx.lineWidth=2;
+
+  ctx.beginPath();
+  ctx.moveTo(W*i/3,0);
+  ctx.lineTo(W*i/3,H);
+  ctx.stroke();
+ }
+
+ ctx.setLineDash([]);
+
+ var t=performance.now()/1000;
+ ctx.strokeStyle=feverTimer>0 ? '#ff9f4328' : (speedBoostTimer>0 ? '#38ef7d28' : '#ffffff0f');
+
+ var lineCount=speedBoostTimer>0 ? 22 : 14;
+ for(var s=0;s<lineCount;s++){
+  var spdLine=feverTimer>0 ? 480 : (score>=1000?320:240);
+  if(speedBoostTimer>0) spdLine*=1.65;
+  if(slowMoTimer>0) spdLine*=0.4;
+  var y=((s*75+t*spdLine)%(H+80))-40;
+  ctx.beginPath();
+  ctx.moveTo(8,y);
+  ctx.lineTo(W-8,y+(speedBoostTimer>0?38:24));
+  ctx.stroke();
+ }
+
+ for(var j=0;j<items.length;j++){
+  var it=items[j];
+  var cx=laneCenter(it.lane);
+  if(it.type==='seasonalBonus'){
+   var seasonalInfo=SEASON_PICKUPS[it.season]||currentSeasonPickup;
+   ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.font='bold '+Math.max(22,it.r*1.8)+'px system-ui,sans-serif';
+   ctx.shadowColor=seasonalInfo.color;ctx.shadowBlur=18;
+   ctx.fillText(seasonalInfo.emoji,cx,it.y);ctx.restore();
+  }else if(it.type==='whiteCoin'){
+   ctx.save();ctx.shadowColor='#ffffff';ctx.shadowBlur=16;ctx.fillStyle='#f5f8ff';ctx.beginPath();ctx.arc(cx,it.y,it.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#aebbd0';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#aebbd0';ctx.font='900 11px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('W',cx,it.y);ctx.restore();
+  }else if(it.type==='coin'){
+   ctx.shadowColor='#ffd34d';
+   ctx.shadowBlur=12;
+   ctx.fillStyle='#ffd34d';
+   ctx.beginPath();
+   ctx.arc(cx,it.y,it.r,0,Math.PI*2);
+   ctx.fill();
+   ctx.shadowBlur=0;
+
+   ctx.fillStyle='#fff6cc';
+   ctx.beginPath();
+   ctx.arc(cx-3,it.y-3,3,0,Math.PI*2);
+   ctx.fill();
+  }else if(it.type==='shield'){
+   ctx.shadowColor='#48dbfb';
+   ctx.shadowBlur=15;
+   ctx.fillStyle='#48dbfb';
+   ctx.beginPath();
+   ctx.arc(cx,it.y,it.r,0,Math.PI*2);
+   ctx.fill();
+   ctx.shadowBlur=0;
+
+   ctx.fillStyle='#0b1020';
+   ctx.font='900 13px system-ui,sans-serif';
+   ctx.textAlign='center';
+   ctx.textBaseline='middle';
+   ctx.fillText('S',cx,it.y+1);
+  }else if(it.type==='boost'){
+   ctx.shadowColor='#38ef7d';
+   ctx.shadowBlur=16;
+   ctx.fillStyle='#38ef7d';
+   ctx.beginPath();
+   ctx.arc(cx,it.y,it.r,0,Math.PI*2);
+   ctx.fill();
+   ctx.shadowBlur=0;
+
+   ctx.fillStyle='#0b1020';
+   ctx.font='900 13px system-ui,sans-serif';
+   ctx.textAlign='center';
+   ctx.textBaseline='middle';
+   ctx.fillText('B',cx,it.y+1);
+  }else if(it.type==='magnet'){
+   ctx.shadowColor='#ff6bcb';
+   ctx.shadowBlur=15;
+   ctx.fillStyle='#ff6bcb';
+   ctx.beginPath();
+   ctx.arc(cx,it.y,it.r,0,Math.PI*2);
+   ctx.fill();
+   ctx.shadowBlur=0;
+
+   ctx.fillStyle='#ffffff';
+   ctx.font='900 13px system-ui,sans-serif';
+   ctx.textAlign='center';
+   ctx.textBaseline='middle';
+   ctx.fillText('M',cx,it.y+1);
+  }else if(it.type==='fever'){
+   ctx.shadowColor='#ff6b6b';
+   ctx.shadowBlur=16;
+   ctx.fillStyle='#ff6b6b';
+   ctx.beginPath();
+   ctx.arc(cx,it.y,it.r,0,Math.PI*2);
+   ctx.fill();
+   ctx.shadowBlur=0;
+
+   ctx.fillStyle='#ffffff';
+   ctx.font='900 13px system-ui,sans-serif';
+   ctx.textAlign='center';
+   ctx.textBaseline='middle';
+   ctx.fillText('F',cx,it.y+1);
+  }
+ }
+
+ for(var k=0;k<obstacles.length;k++){
+  var o=obstacles[k];
+  var x=o.span===2
+   ? W*o.lane/3
+   : laneCenter(o.lane)-o.w/2;
+
+  var width=o.span===2
+   ? W*2/3
+   : o.w;
+
+  if(o.type==='holidayBoss'){
+   var bx=laneCenter(o.lane),by=o.y+o.h/2,pulse=.86+.14*Math.sin(performance.now()*.009);
+   ctx.save();ctx.translate(bx,by);ctx.globalAlpha=pulse;ctx.shadowColor=o.monster.color;ctx.shadowBlur=28;
+   ctx.fillStyle='#352642';ctx.strokeStyle=o.monster.color;ctx.lineWidth=4;
+   ctx.beginPath();ctx.ellipse(0,5,Math.max(36,o.w*.30),43,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+   ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.font='50px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.monster.emoji||'🐰',0,7);
+   ctx.font='25px system-ui,sans-serif';ctx.fillText(o.marketBoss?'🌑':'👑',0,-35);ctx.font='900 11px system-ui,sans-serif';ctx.fillStyle='#fff3c4';ctx.fillText(o.marketBoss?'암흑 군주':(holidayName+' 토끼 보스'),0,55);ctx.restore();
+  }else if(o.type==='seasonal'){
+   var mx=laneCenter(o.lane), my=o.y+o.h/2;
+   var monster=o.monster||seasonalMonster;
+   ctx.save(); ctx.translate(mx,my);
+   ctx.shadowColor=monster.color; ctx.shadowBlur=18;
+   ctx.fillStyle='#101827'; ctx.strokeStyle=monster.color; ctx.lineWidth=3;
+   ctx.beginPath(); ctx.arc(0,0,Math.max(25,o.w*.38),0,Math.PI*2); ctx.fill(); ctx.stroke();
+   ctx.shadowBlur=0; ctx.textAlign='center'; ctx.textBaseline='middle';
+   if(monster.glitch){
+    var flick=Math.sin(performance.now()*.035);ctx.fillStyle='#39ff72';ctx.globalAlpha=.85;
+    for(var gi=0;gi<5;gi++){ctx.fillRect(-31+gi*13, -34+(gi%2)*7, 7, 5);ctx.fillRect(-28+gi*12, 25-(gi%2)*8, 5, 7);}
+    ctx.globalAlpha=1;ctx.font='36px system-ui, sans-serif';ctx.fillText('👾',flick*2,1);
+    ctx.font='900 9px monospace';ctx.fillStyle='#baffc9';ctx.fillText('0101',0,-37);ctx.fillText('1010',0,38);
+   }else{ctx.font='36px system-ui, sans-serif'; ctx.fillText(monster.emoji,0,1);}
+   if(monster.bounty){ctx.font='900 9px system-ui,sans-serif';ctx.fillStyle='#ffe7a8';ctx.fillText('WANTED · '+monster.grade,0,42);}
+   ctx.restore();
+  }else{
+   ctx.fillStyle=
+    o.hue===5?'#ff5c68':
+    (o.hue===285?'#b66cff':'#35c8d7');
+   ctx.shadowColor=ctx.fillStyle;
+   ctx.shadowBlur=13;
+   roundRect(ctx,x+3,o.y,width-6,o.h,8);
+   ctx.fill();
+   ctx.shadowBlur=0;
+   ctx.fillStyle='#ffffff55';
+   ctx.fillRect(x+10,o.y+6,width-20,4);
+  }
+ }
+
+ var py=H-75;
+ for(var ti=0;ti<trails.length;ti++){
+  var tr=trails[ti];
+  ctx.globalAlpha=(tr.life/tr.maxLife)*0.38;
+  ctx.fillStyle=tr.mode==='fever'?'#ff7b54':(tr.mode==='boost'?'#38ef7d':'#ffd34d');
+  roundRect(ctx,tr.x-W*.06,tr.y-18,W*.12,36,9);
+  ctx.fill();
+ }
+ ctx.globalAlpha=1;
+
+ for(var pi=0;pi<particles.length;pi++){
+  var p=particles[pi];
+  ctx.globalAlpha=Math.max(0,p.life/p.maxLife);
+  ctx.fillStyle=p.color;
+  ctx.fillRect(p.x-p.size/2,p.y-p.size/2,p.size,p.size);
+ }
+ ctx.globalAlpha=1;
+
+ var activeSkin=SKINS.filter(function(sk){return sk.name===equippedSkin;})[0]||SKINS[0];
+  if(darkAuraOwned){var auraPulse=1+0.08*Math.sin(performance.now()*.008),auraColors=['#b45cff','#54dcff','#ffcf4a'];ctx.save();ctx.strokeStyle=auraColors[Math.max(0,darkAuraLevel-1)]||'#b45cff';ctx.lineWidth=2+darkAuraLevel;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=18+darkAuraLevel*9;ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(playerX,py,W*(.105+darkAuraLevel*.012)*auraPulse,0,Math.PI*2);ctx.stroke();if(darkAuraLevel>=2){ctx.beginPath();ctx.arc(playerX,py,W*.15/auraPulse,0,Math.PI*2);ctx.stroke();}if(darkAuraLevel>=3){ctx.beginPath();ctx.arc(playerX,py,W*.18*auraPulse,0,Math.PI*2);ctx.stroke();}ctx.restore();}
+ var playerColor=activeSkin.color;
+ var playerGlow=activeSkin.glow;
+ if(feverTimer>0){playerGlow='#ff6b6b';}
+ else if(speedBoostTimer>0){playerGlow='#38ef7d';}
+ ctx.shadowColor=playerGlow;
+ ctx.shadowBlur=activeSkin.name==='기본'?18:26;
+ ctx.fillStyle=playerColor;
+ roundRect(ctx,playerX-W*.06,py-18,W*.12,36,9);
+ ctx.fill();
+ ctx.shadowBlur=0;
+ ctx.strokeStyle=activeSkin.glow;ctx.lineWidth=activeSkin.name==='기본'?1.5:3;
+ ctx.stroke();
+ // 스킨별 표시를 플레이어 위에 표시해 장착 여부가 즉시 보이도록 합니다.
+ ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.max(15,Math.min(22,W*.055))+'px system-ui,sans-serif';
+ ctx.shadowColor=activeSkin.glow;ctx.shadowBlur=10;ctx.fillStyle='#ffffff';ctx.fillText(activeSkin.emoji,playerX,py-27);ctx.restore();
+
+ if(speedBoostTimer>0){
+  ctx.fillStyle='#a8ff78';
+  ctx.beginPath();
+  ctx.moveTo(playerX-10,py+18);
+  ctx.lineTo(playerX+10,py+18);
+  ctx.lineTo(playerX,py+30+Math.random()*10);
+  ctx.closePath();
+  ctx.fill();
+ }
+
+ if(hasShield){
+  var shieldPulse=1+0.06*Math.sin(performance.now()*.012);
+  ctx.strokeStyle='#48dbfb';
+  ctx.lineWidth=3;
+  ctx.shadowColor='#48dbfb';
+  ctx.shadowBlur=12;
+  ctx.beginPath();
+  ctx.arc(playerX,py,W*.085*shieldPulse,0,Math.PI*2);
+  ctx.stroke();
+  ctx.shadowBlur=0;
+ }
+
+ if(magnetTimer>0){
+  var magnetPulse=(performance.now()*.16)%1;ctx.strokeStyle='#ff6bcb';ctx.lineWidth=2;ctx.globalAlpha=.72;
+  ctx.beginPath();ctx.arc(playerX,py,W*(.07+magnetPulse*.12),0,Math.PI*2);ctx.stroke();
+  ctx.globalAlpha=.38;ctx.beginPath();ctx.arc(playerX,py,W*(.07+((magnetPulse+.5)%1)*.12),0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
+  ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(playerX,py,W*.105,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+ }
+
+ ctx.fillStyle='#172033';
+ ctx.fillRect(playerX-7,py-6,5,5);
+ ctx.fillRect(playerX+3,py-6,5,5);
+ ctx.fillStyle='#ffffff';
+ ctx.fillRect(playerX-5,py+7,10,3);
+
+ ctx.font='900 15px system-ui,sans-serif';
+ ctx.textAlign='center';
+ ctx.textBaseline='alphabetic';
+ for(var ui=0;ui<popups.length;ui++){
+  var pop=popups[ui];
+  ctx.fillStyle=pop.color;
+  ctx.globalAlpha=Math.min(1,pop.life*1.5);
+  ctx.fillText(pop.text,pop.x,pop.y);
+ }
+ ctx.globalAlpha=1;
+
+ if(flashAlpha>0){
+  ctx.fillStyle=flashColor;
+  ctx.globalAlpha=flashAlpha;
+  ctx.fillRect(0,0,W,H);
+  ctx.globalAlpha=1;
+ }
+
+ ctx.restore();
+}
+
+function roundRect(c,x,y,w,h,r){
+ c.beginPath();
+ c.moveTo(x+r,y);
+ c.arcTo(x+w,y,x+w,y+h,r);
+ c.arcTo(x+w,y+h,x,y+h,r);
+ c.arcTo(x,y+h,x,y,r);
+ c.arcTo(x,y,x+w,y,r);
+ c.closePath();
+}
+
+function loop(now){
+ if(!running)return;
+ try{
+  var rawDt=Math.min(Math.max((now-last)/1000,0),.04);
+  last=now;
+  update(rawDt);
+  if(running) draw();
+ }catch(err){
+  console.error('게임 루프 오류:',err);
+  running=false;
+  dead=true;
+  stopHeldButtons();
+  document.body.classList.remove('playing');
+  var recoveryControls=document.getElementById('controls');
+  if(recoveryControls)recoveryControls.style.display='none';
+  if(rafId) cancelAnimationFrame(rafId);
+  rafId=0;
+  if(overlay){
+   overlay.innerHTML='<h1>게임 실행 오류</h1><p>게임 내부 오류가 발생했어. 닉네임을 확인하고 다시 시작해 줘.</p><button id="recoverStart" class="mainBtn" type="button">다시 시작</button>';
+   overlay.style.display='flex';
+   var rb=document.getElementById('recoverStart');
+   if(rb) rb.onclick=function(){
+    overlay.innerHTML='<h1>월별 괴물 장애물 피하기</h1><label for="nickname">플레이어 닉네임</label><input id="nickname" type="text" maxlength="12" required aria-required="true" value="'+cleanNickname(currentNickname)+'"><button id="recoverStart2" class="mainBtn" type="button">게임 시작</button>';
+    nicknameEl=document.getElementById('nickname');
+    bindNicknameInput(nicknameEl);
+    document.getElementById('recoverStart2').onclick=start;
+   };
+  }
+  return;
+ }
+ if(running) rafId=requestAnimationFrame(loop);
+}
+
+updateDeveloperEvent();
+// 페이지 복귀와 초기 로딩 모두에서 이벤트 시각을 다시 계산합니다.
+window.addEventListener('pageshow',updateDeveloperEvent);
+setInterval(updateDeveloperEvent,1000);
+refreshPersonalRecordUI();
+draw();
+
+})();
+</script>
+</body>
+</html>
